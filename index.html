@@ -1,0 +1,3035 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#3b82f6">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="AI英語老師">
+  <title>Emma &amp; Alan AI 英語會話虛擬教師</title>
+  <!-- 🎓 Favicon：用 SVG data URI 避免 favicon.ico 404 -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+  <style>
+    /* ==========================================================================
+       1. 全域樣式與主題變數 (清爽英語學院風：知性藍、柔和白、暖灰)
+       ========================================================================== */
+    :root {
+      --bg-color: #f4f7fb;
+      --card-bg: #ffffff;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --primary-light: #eff6ff;
+      --primary-border: #bfdbfe;
+      --accent-green: #38a169;
+      --accent-green-light: #f0fff4;
+      --accent-blue: #2b6cb0;
+      --accent-yellow: #d69e2e;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border-color: #dbe4f0;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px rgba(59, 130, 246, 0.12);
+      --shadow-lg: 0 16px 36px rgba(15, 23, 42, 0.16);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: var(--font-family);
+      line-height: 1.6;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: 12px;
+    }
+
+    /* 主應用卡片容器 */
+    .app-container {
+      width: 100%;
+      max-width: 760px;
+      height: 96vh;
+      height: 96dvh;
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      position: relative;
+    }
+
+    /* ==========================================================================
+       2. 頂部狀態列與設定按鈕
+       ========================================================================== */
+    .app-header {
+      background: #ffffff;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #e2e8f0;
+      z-index: 10;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ai-badge {
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-weight: 600;
+      background: #edf2f7;
+      color: #4a5568;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .ai-badge.connected {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .btn-icon {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: all 0.2s;
+    }
+
+    .btn-icon:hover {
+      background: #edf2f7;
+      transform: scale(1.05);
+    }
+
+    /* ==========================================================================
+       3. 虛擬教師大型互動舞台 (Visual Teacher Stage)
+       ========================================================================== */
+    .teacher-stage {
+      background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 100%);
+      padding: 14px 20px 12px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      border-bottom: 1px solid #e2e8f0;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    /* 老師互動頭像展示框 */
+    .avatar-box {
+      width: 104px;
+      height: 104px;
+      position: relative;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #ffffff;
+      box-shadow: 0 6px 14px rgba(59, 130, 246, 0.18);
+      border: 2px solid var(--primary-border);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .teacher-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+
+    .avatar-box.speaking .teacher-photo {
+      animation: teacherBounce 0.6s infinite alternate ease-in-out;
+    }
+
+    .avatar-box.speaking {
+      box-shadow: 0 0 0 3px var(--primary), 0 8px 18px rgba(59, 130, 246, 0.35);
+      transform: scale(1.02);
+    }
+
+    /* 說話時的外圈音波波動效果 */
+    .sound-ripple {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 3px solid var(--primary);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .avatar-box.speaking .sound-ripple {
+      animation: rippleAnim 1.4s infinite ease-out;
+    }
+
+    @keyframes rippleAnim {
+      0% { transform: scale(0.9); opacity: 0.8; }
+      100% { transform: scale(1.4); opacity: 0; }
+    }
+
+    /* 老師 SVG 視覺本體 */
+    .teacher-svg {
+      width: 100%;
+      height: 100%;
+      padding: 6px;
+      filter: drop-shadow(0 4px 10px rgba(59, 130, 246, 0.16));
+      transition: transform 0.3s;
+    }
+
+    .avatar-box.speaking .teacher-svg {
+      animation: teacherBounce 0.5s infinite alternate ease-in-out;
+    }
+
+    @keyframes teacherBounce {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-3px) scale(1.02); }
+    }
+
+    /* 嘴巴開合動畫 */
+    .avatar-box.speaking .svg-mouth {
+      animation: mouthTalk 0.28s infinite alternate ease-in-out;
+      transform-origin: 50px 64px;
+    }
+
+    @keyframes mouthTalk {
+      0% { transform: scaleY(0.45); }
+      100% { transform: scaleY(1.45); }
+    }
+
+    /* 眨眼動畫 */
+    .svg-eye {
+      transform-origin: center;
+      animation: eyeBlink 4s infinite;
+    }
+
+    @keyframes eyeBlink {
+      0%, 96%, 100% { transform: scaleY(1); }
+      98% { transform: scaleY(0.1); }
+    }
+
+    /* 老師舞台右側：名牌、切換按鈕、即時台詞 */
+    .teacher-speech-banner {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .teacher-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .teacher-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .teacher-role-tag {
+      font-size: 0.72rem;
+      background: #dbeafe;
+      color: #1d4ed8;
+      padding: 1px 8px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    .btn-switch-teacher {
+      font-size: 0.72rem;
+      background: #ffffff;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      padding: 2px 9px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s;
+    }
+
+    .btn-switch-teacher:hover {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary-hover);
+    }
+
+    .status-pill {
+      font-size: 0.75rem;
+      padding: 2px 10px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      color: #4a5568;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 500;
+    }
+
+    .status-pill.speaking {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+
+    .status-pill.listening {
+      background: #fefce8;
+      border-color: #fde047;
+      color: #a16207;
+      animation: pulseGlow 1.2s infinite alternate;
+    }
+
+    @keyframes pulseGlow {
+      0% { opacity: 0.75; }
+      100% { opacity: 1; font-weight: 700; }
+    }
+
+    /* 老師台前親切語意氣泡 */
+    .teacher-live-quote {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      color: var(--text-main);
+      border: 1px solid #dbe4f0;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+      position: relative;
+      line-height: 1.45;
+    }
+
+    .teacher-live-quote::before {
+      content: "";
+      position: absolute;
+      left: -8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-width: 6px 8px 6px 0;
+      border-style: solid;
+      border-color: transparent #ffffff transparent transparent;
+    }
+
+    /* ==========================================================================
+       4. 對話紀錄區 (Chat Box)
+       ========================================================================== */
+    .chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background: #f8fafc;
+    }
+
+    .message-row {
+      display: flex;
+      gap: 12px;
+      max-width: 90%;
+      animation: fadeInUp 0.3s ease;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 老師訊息 (靠左) */
+    .message-row.teacher {
+      align-self: flex-start;
+    }
+
+    .msg-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #dbeafe;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+      overflow: hidden;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+    }
+
+    .msg-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+    }
+
+    .msg-content-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 100%;
+    }
+
+    .bubble {
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      position: relative;
+    }
+
+    .message-row.teacher .bubble {
+      background: #ffffff;
+      color: var(--text-main);
+      border-top-left-radius: 4px;
+      border: 1px solid #dbe4f0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .speech-text-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .speech-text {
+      font-weight: 500;
+    }
+
+    .btn-replay-tts {
+      background: none;
+      border: none;
+      color: var(--primary);
+      cursor: pointer;
+      font-size: 1.15rem;
+      padding: 2px 4px;
+      border-radius: 6px;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+
+    .btn-replay-tts:hover {
+      transform: scale(1.2);
+    }
+
+    .translation-hint {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      border-top: 1px dashed #e2e8f0;
+      margin-top: 6px;
+      padding-top: 6px;
+    }
+
+    /* 糾錯與回饋卡片 (智慧提示) */
+    .feedback-card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid var(--accent-green);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .feedback-card.has-mistake {
+      border-left-color: var(--accent-yellow);
+      background: #fffdf7;
+    }
+
+    .feedback-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .feedback-tag {
+      font-weight: 700;
+      font-size: 0.75rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tag-praise { background: #dcfce7; color: #166534; }
+    .tag-mistake { background: #fef3c7; color: #92400e; }
+    .tag-better { background: #dbeafe; color: #1e40af; }
+
+    /* 學生訊息 (靠右) */
+    .message-row.student {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    .message-row.student .bubble {
+      background: var(--accent-blue);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 3px 8px rgba(43, 108, 176, 0.25);
+    }
+
+    .student-badge {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-align: right;
+      margin-bottom: 2px;
+    }
+
+    /* ==========================================================================
+       5. 初學者友善收音與控制面板 (不會中斷、支援停頓、確認後才送出)
+       ========================================================================== */
+    .controls-panel {
+      padding: 14px 18px 16px;
+      padding-bottom: max(16px, env(safe-area-inset-bottom, 16px));
+      background: #ffffff;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* 即時口說文字串流預覽區 */
+    .live-transcript-box {
+      background: #fffdf5;
+      border: 1px solid #fde68a;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .live-transcript-box.active {
+      display: flex;
+    }
+
+    .live-transcript-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: #92400e;
+      font-weight: 600;
+    }
+
+    .live-transcript-text {
+      font-size: 0.95rem;
+      color: #1f2937;
+      min-height: 1.4em;
+      word-break: break-word;
+    }
+
+    .live-transcript-hint {
+      font-size: 0.75rem;
+      color: #b45309;
+    }
+
+    /* 主按鈕控制區 */
+    .main-actions-grid {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-action {
+      height: 48px;
+      border-radius: 14px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-tts-listen {
+      flex: 1;
+      background: #edf2f7;
+      color: #2d3748;
+    }
+
+    .btn-tts-listen:hover {
+      background: #e2e8f0;
+    }
+
+    /* 麥克風核心按鈕 */
+    .btn-mic-main {
+      flex: 2;
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+    }
+
+    .btn-mic-main:hover {
+      background: var(--primary-hover);
+    }
+
+    /* 正在收音狀態：變為綠色完成送出鈕 */
+    .btn-mic-main.recording {
+      background: var(--accent-green);
+      box-shadow: 0 4px 14px rgba(56, 161, 105, 0.4);
+      animation: micPulse 1.2s infinite alternate;
+    }
+
+    @keyframes micPulse {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.02); }
+    }
+
+    .btn-cancel-recording {
+      width: 44px;
+      height: 48px;
+      background: #fee2e2;
+      color: #dc2626;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+    }
+
+    .btn-cancel-recording.show {
+      display: flex;
+    }
+
+    /* 鍵盤輔助輸入行 */
+    .keyboard-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .keyboard-input {
+      flex: 1;
+      padding: 9px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border 0.2s;
+    }
+
+    .keyboard-input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-send-text {
+      padding: 0 16px;
+      background: #475569;
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.2s;
+    }
+
+    .btn-send-text:hover {
+      background: #1e293b;
+    }
+
+    /* ==========================================================================
+       6. 模態視窗 (AI 大腦設定 Modal)
+       ========================================================================== */
+    .modal-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 500px;
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      animation: modalPop 0.25s ease-out;
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      background: #eff6ff;
+      border-bottom: 1px solid #dbe4f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .modal-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 72vh;
+      overflow-y: auto;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .form-input, .form-select {
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .form-input:focus, .form-select:focus {
+      border-color: var(--primary);
+    }
+
+    .form-tip {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      padding: 8px 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #475569;
+      cursor: pointer;
+    }
+
+    .btn-primary-save {
+      padding: 8px 18px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary-save:hover {
+      background: var(--primary-hover);
+    }
+
+    /* 麥克風排解引導彈窗樣式 */
+    .troubleshoot-step {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .troubleshoot-step-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #1d4ed8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .troubleshoot-step-desc {
+      font-size: 0.84rem;
+      color: #475569;
+      line-height: 1.5;
+    }
+
+    .troubleshoot-img-hint {
+      background: #ffffff;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 歡迎開場白遮罩 (解鎖瀏覽器聲音 + 選擇老師) */
+    .start-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(248, 250, 252, 0.97);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      gap: 16px;
+      padding: 24px;
+      text-align: center;
+      overflow-y: auto;
+    }
+
+    .start-title {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .start-desc {
+      font-size: 0.94rem;
+      color: var(--text-muted);
+      max-width: 460px;
+      line-height: 1.6;
+    }
+
+    .teacher-picker-grid {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+      max-width: 440px;
+      justify-content: center;
+      margin: 4px 0;
+    }
+
+    .teacher-pick-card {
+      flex: 1;
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 12px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .teacher-pick-card:hover {
+      border-color: var(--primary-border);
+      transform: translateY(-2px);
+    }
+
+    .teacher-pick-card.active {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.18);
+    }
+
+    .teacher-pick-avatar {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center top;
+      border: 2px solid #dbeafe;
+      box-shadow: 0 3px 10px rgba(59, 130, 246, 0.16);
+      background: #ffffff;
+    }
+
+    .teacher-pick-emoji {
+      font-size: 2rem;
+    }
+
+    .teacher-pick-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .teacher-pick-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .btn-start-lesson {
+      padding: 14px 32px;
+      background: var(--primary);
+      color: white;
+      font-size: 1.08rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(59, 130, 246, 0.36);
+      transition: all 0.25s;
+    }
+
+    .btn-start-lesson:hover {
+      transform: translateY(-2px) scale(1.03);
+      background: var(--primary-hover);
+    }
+
+    .start-copyright {
+      font-size: 0.74rem;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+
+    /* 情境切換導覽列 */
+    .scenario-nav-wrapper {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 8px 16px 6px;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: thin;
+      flex-shrink: 0;
+    }
+
+    .scenario-nav {
+      display: inline-flex;
+      gap: 8px;
+    }
+
+    .scenario-btn {
+      padding: 6px 13px;
+      border-radius: 20px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s;
+    }
+
+    .scenario-btn:hover {
+      background: #eff6ff;
+      border-color: var(--primary-border);
+    }
+
+    .scenario-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.28);
+    }
+
+    /* 中文情境說明提示列 */
+    .scenario-desc-bar {
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 5px 16px;
+      font-size: 0.77rem;
+      color: #475569;
+      flex-shrink: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 情境常用英語金句提示卡列 */
+    .starter-chips-container {
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .starter-chips-label {
+      font-size: 0.75rem;
+      color: #1d4ed8;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .starter-chips-scroll {
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    .chip-item {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      padding: 5px 12px;
+      border-radius: 14px;
+      font-size: 0.8rem;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.2s;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .chip-item:hover {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    /* RWD 適應手機螢幕 */
+    @media (max-width: 540px) {
+      body {
+        padding: 0;
+        align-items: stretch;
+      }
+      .app-container {
+        height: 100vh;
+        height: 100dvh;
+        border-radius: 0;
+        border: none;
+        max-width: 100%;
+      }
+      .teacher-stage {
+        padding: 10px 12px;
+        gap: 10px;
+      }
+      .avatar-box {
+        width: 84px;
+        height: 84px;
+        border-radius: 14px;
+      }
+      .btn-action {
+        height: 52px;
+        font-size: 1rem;
+        border-radius: 16px;
+      }
+      .btn-cancel-recording {
+        height: 52px;
+        width: 52px;
+      }
+      .btn-send-text {
+        min-width: 60px;
+        height: 44px;
+        font-size: 0.95rem;
+      }
+      .keyboard-input {
+        height: 44px;
+        font-size: 1rem;
+      }
+      .scenario-nav-wrapper {
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .scenario-nav-wrapper::-webkit-scrollbar { display: none; }
+      .starter-chips-container {
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .starter-chips-container::-webkit-scrollbar { display: none; }
+      .teacher-live-quote {
+        word-break: break-word;
+        overflow-wrap: break-word;
+      }
+      .bubble {
+        word-break: break-word;
+        overflow-wrap: break-word;
+        max-width: calc(100vw - 80px);
+      }
+      .modal-card {
+        max-height: 90dvh;
+        max-height: 90vh;
+      }
+      .modal-body {
+        max-height: 60dvh;
+        max-height: 60vh;
+      }
+    }
+
+    /* 超小螢幕（≤380px） */
+    @media (max-width: 380px) {
+      .teacher-title { font-size: 0.95rem; }
+      .avatar-box { width: 72px; height: 72px; }
+      .controls-panel { padding: 10px 12px 12px; gap: 8px; }
+      .teacher-picker-grid { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 主應用容器 -->
+  <div class="app-container">
+
+    <!-- 0. 瀏覽器音訊解鎖與老師選擇開場遮罩 -->
+    <div class="start-overlay" id="startOverlay">
+      <div style="font-size: 52px;">🎓</div>
+      <div class="start-title">AI 英語會話練習教室</div>
+      <div class="start-desc">
+        歡迎來到 AI 英語口說教練課堂！<br>
+        請先選擇您喜歡的對話夥伴，隨時輕鬆開口練習英語會話與文法糾錯。
+      </div>
+
+      <!-- 雙師選擇卡片 -->
+      <div class="teacher-picker-grid">
+        <button type="button" class="teacher-pick-card active" id="pickEmma" onclick="selectTeacher('emma', false)">
+          <img class="teacher-pick-avatar" src="./Emma老師.png" alt="Emma 艾瑪老師" onerror="this.style.display='none';this.nextElementSibling.style.display='inline';" />
+          <span class="teacher-pick-emoji" style="display:none;">👩‍🏫</span>
+          <span class="teacher-pick-name">Emma（艾瑪老師）</span>
+          <span class="teacher-pick-sub">親切女聲・自然引導</span>
+        </button>
+        <button type="button" class="teacher-pick-card" id="pickAlan" onclick="selectTeacher('alan', false)">
+          <img class="teacher-pick-avatar" src="./Alan老師.png" alt="Alan 艾倫老師" onerror="this.style.display='none';this.nextElementSibling.style.display='inline';" />
+          <span class="teacher-pick-emoji" style="display:none;">👨‍🏫</span>
+          <span class="teacher-pick-name">Alan（艾倫老師）</span>
+          <span class="teacher-pick-sub">陽光男聲・耐心陪練</span>
+        </button>
+      </div>
+
+      <button class="btn-start-lesson" onclick="startAppSession()">
+        ✨ 點擊開始上課（開啟語音）
+      </button>
+      <div class="start-copyright">
+        免費英語學習分享版｜僅供個人學習與非營利教學示範使用
+      </div>
+    </div>
+
+    <!-- 1. 頂部狀態列 -->
+    <header class="app-header">
+      <div class="brand-title">
+        <span>🎓</span>
+        <span>AI英語會話虛擬教師</span>
+      </div>
+      <div class="header-actions">
+        <!-- AI 核心連線標籤 -->
+        <div class="ai-badge" id="aiStatusBadge" onclick="openSettingsModal()" title="點擊設定 AI 大腦">
+          <span id="aiStatusDot">⚪</span>
+          <span id="aiStatusText">AI設定 (離線模式)</span>
+        </div>
+        <!-- 齒輪設定按鈕 -->
+        <button class="btn-icon" onclick="openSettingsModal()" title="設定老師、語音與 AI 金鑰">⚙️</button>
+      </div>
+    </header>
+
+    <!-- 2. 虛擬教師大型互動舞台 (依所選教師顯示真實圖像，載入失敗時自動切換向量備援頭像) -->
+    <section class="teacher-stage">
+      <div class="avatar-box" id="avatarBox" onclick="replayLatestTeacherVoice()" title="點擊重聽老師剛才說的英文">
+        <!-- 說話動態音波 -->
+        <div class="sound-ripple"></div>
+
+        <!-- 真人風格教師圖像 (依 Emma / Alan 動態切換) -->
+        <img id="teacherPhoto" class="teacher-photo" src="./Emma老師.png" alt="Emma (艾瑪老師)" onerror="handleTeacherPhotoError()" />
+
+        <!-- 女師 Emma 備援向量頭像 -->
+        <svg id="teacherSvgEmma" class="teacher-svg" style="display:none;" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="50" cy="50" r="46" fill="#dbeafe" />
+          <path d="M 22 55 Q 20 26 50 22 Q 80 26 78 55 Q 76 74 68 78 L 32 78 Q 24 74 22 55 Z" fill="#6b3e26" />
+          <path d="M 25 88 Q 50 78 75 88 L 78 96 L 22 96 Z" fill="#2563eb" />
+          <path d="M 43 80 L 50 90 L 57 80 Z" fill="#ffffff" />
+          <ellipse cx="50" cy="53" rx="22" ry="21" fill="#fde2d2" />
+          <circle cx="37" cy="58" r="4" fill="#fca5a5" opacity="0.55" />
+          <circle cx="63" cy="58" r="4" fill="#fca5a5" opacity="0.55" />
+          <path d="M 28 46 Q 42 33 56 38 Q 66 36 72 46 Q 62 31 48 31 Q 34 32 28 46 Z" fill="#6b3e26" />
+          <g class="svg-eye">
+            <ellipse cx="41" cy="51" rx="3.3" ry="4.2" fill="#1e293b" />
+            <circle cx="42.2" cy="49.5" r="1.4" fill="#ffffff" />
+            <ellipse cx="59" cy="51" rx="3.3" ry="4.2" fill="#1e293b" />
+            <circle cx="60.2" cy="49.5" r="1.4" fill="#ffffff" />
+          </g>
+          <ellipse class="svg-mouth" cx="50" cy="64" rx="4.2" ry="2.4" fill="#e11d48" />
+        </svg>
+
+        <!-- 男師 Alan 向量頭像 -->
+        <svg id="teacherSvgAlan" class="teacher-svg" style="display:none;" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="50" cy="50" r="46" fill="#e0f2fe" />
+          <path d="M 24 88 Q 50 78 76 88 L 79 96 L 21 96 Z" fill="#1e3a8a" />
+          <path d="M 42 80 L 50 91 L 58 80 Z" fill="#ffffff" />
+          <path d="M 48 84 L 50 94 L 52 84 Z" fill="#3b82f6" />
+          <ellipse cx="50" cy="53" rx="22" ry="22" fill="#fbd7c2" />
+          <!-- 短髮造型 -->
+          <path d="M 27 48 Q 27 25 50 24 Q 73 25 73 48 Q 66 35 50 36 Q 34 35 27 48 Z" fill="#334155" />
+          <!-- 俐落眼鏡框 -->
+          <rect x="33" y="46" width="14" height="10" rx="3" fill="none" stroke="#1e293b" stroke-width="1.8" />
+          <rect x="53" y="46" width="14" height="10" rx="3" fill="none" stroke="#1e293b" stroke-width="1.8" />
+          <line x1="47" y1="51" x2="53" y2="51" stroke="#1e293b" stroke-width="1.8" />
+          <g class="svg-eye">
+            <ellipse cx="40" cy="51" rx="3" ry="3.8" fill="#1e293b" />
+            <circle cx="41.2" cy="49.7" r="1.2" fill="#ffffff" />
+            <ellipse cx="60" cy="51" rx="3" ry="3.8" fill="#1e293b" />
+            <circle cx="61.2" cy="49.7" r="1.2" fill="#ffffff" />
+          </g>
+          <ellipse class="svg-mouth" cx="50" cy="65" rx="4.2" ry="2.2" fill="#be123c" />
+        </svg>
+      </div>
+
+      <!-- 舞台右側介紹與即時台詞提示 -->
+      <div class="teacher-speech-banner">
+        <div class="teacher-meta-row">
+          <span class="teacher-title" id="teacherTitle">Emma (艾瑪老師)</span>
+          <span class="teacher-role-tag" id="teacherRoleTag">美式英語女教師</span>
+          <button type="button" class="btn-switch-teacher" id="btnQuickSwitchTeacher" onclick="toggleTeacherQuick()" title="快速切換 Emma / Alan">
+            🔄 切換老師
+          </button>
+          <span class="status-pill" id="teacherStatusBadge">💤 待命中</span>
+        </div>
+        <!-- 老師當前說的英文台詞 -->
+        <div class="teacher-live-quote" id="teacherLiveQuote">
+          "Hi there! How is your day going?"
+        </div>
+      </div>
+    </section>
+
+    <!-- 2.5 多情境會話切換列 -->
+    <div class="scenario-nav-wrapper">
+      <div class="scenario-nav" id="scenarioNav">
+        <button class="scenario-btn active" data-topic="daily" onclick="switchScenario('daily')">
+          <span>💬</span> Daily Life 日常生活
+        </button>
+        <button class="scenario-btn" data-topic="travel" onclick="switchScenario('travel')">
+          <span>✈️</span> Travel 旅遊問路
+        </button>
+        <button class="scenario-btn" data-topic="restaurant" onclick="switchScenario('restaurant')">
+          <span>🍽️</span> Restaurant 餐廳點餐
+        </button>
+        <button class="scenario-btn" data-topic="trends" onclick="switchScenario('trends')">
+          <span>🎬</span> Pop Culture 流行趨勢
+        </button>
+        <button class="scenario-btn" data-topic="business" onclick="switchScenario('business')">
+          <span>💼</span> Workplace 職場商務
+        </button>
+        <button class="scenario-btn" data-topic="free" onclick="switchScenario('free')">
+          <span>🗣️</span> Free Talk 自由漫談
+        </button>
+      </div>
+    </div>
+
+    <!-- 當前情境中文說明條 -->
+    <div class="scenario-desc-bar" id="scenarioDescBar">
+      📌 情境說明：日常寒暄、天氣聊天與週末計畫，輕鬆建立英文語感。
+    </div>
+
+    <!-- 3. 對話歷史紀錄區 (Chat Box) -->
+    <main class="chat-box" id="chatBox"></main>
+
+    <!-- 3.5 該情境專屬的英語金句提示卡 (Cheat Sheet Chips) -->
+    <div class="starter-chips-container" id="starterChipsContainer">
+      <span class="starter-chips-label">💡 推薦金句：</span>
+      <div class="starter-chips-scroll" id="starterChipsList"></div>
+    </div>
+
+    <!-- 4. 即時語音文字預覽區 -->
+    <div class="live-transcript-box" id="liveTranscriptBox">
+      <div class="live-transcript-header">
+        <span>🎙️ 正在聆聽您的英語...（初學者請安心慢慢說，停頓不會被中斷）</span>
+        <span id="speechTimer">● 錄音中</span>
+      </div>
+      <div class="live-transcript-text" id="liveTranscriptText">請對麥克風說英文...</div>
+      <div class="live-transcript-hint">👉 說完後，請點擊下方綠色的「✅ 我說完了，送出回答！」按鈕即可</div>
+    </div>
+
+    <!-- 5. 底部互動面板 -->
+    <footer class="controls-panel">
+      <div class="main-actions-grid">
+        <button class="btn-action btn-tts-listen" id="btnPlayTTS" onclick="replayLatestTeacherVoice()">
+          <span>🔊</span>
+          <span>聽老師說</span>
+        </button>
+
+        <button class="btn-action btn-mic-main" id="btnMicMain" onclick="handleMicButtonClick()">
+          <span id="micIcon">🎤</span>
+          <span id="micLabel">按下開始說話（英語）</span>
+        </button>
+
+        <button class="btn-cancel-recording" id="btnCancelRec" onclick="cancelRecording()" title="取消這次錄音">
+          ✕
+        </button>
+      </div>
+
+      <form class="keyboard-row" onsubmit="handleManualSubmit(event)">
+        <input
+          type="text"
+          class="keyboard-input"
+          id="keyboardInput"
+          placeholder="也可以在這裡輸入英文送出..."
+          autocomplete="off"
+        />
+        <button type="submit" class="btn-send-text">送出</button>
+      </form>
+    </footer>
+
+    <!-- ==========================================================================
+         6. AI 大腦與老師設定視窗 (保留原 BYOK 機制)
+         ========================================================================== -->
+    <div class="modal-overlay" id="settingsModal">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title">⚙️ AI 智慧大腦與教師設定</div>
+          <button class="btn-icon" onclick="closeSettingsModal()">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">選擇指導老師：</label>
+            <select class="form-select" id="cfgTeacher" onchange="onSettingsTeacherChange()">
+              <option value="emma">👩‍🏫 Emma（艾瑪老師・親切女聲）</option>
+              <option value="alan">👨‍🏫 Alan（艾倫老師・陽光男聲）</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">選擇 AI 核心供應商：</label>
+            <select class="form-select" id="cfgProvider" onchange="onProviderChange()">
+              <option value="free_cloud" selected>🌟 免費雲端 AI (第三方免費服務，免金鑰；可能限流)</option>
+              <option value="grok">⚡ xAI Grok (grok-4.3)</option>
+              <option value="openai">🤖 OpenAI (ChatGPT gpt-4o-mini)</option>
+              <option value="dify">🚀 Dify App API</option>
+              <option value="deepseek">🐋 DeepSeek (deepseek-chat)</option>
+              <option value="gemini">✨ Google Gemini API</option>
+              <option value="offline">💻 本機離線模擬 (純單機備用)</option>
+            </select>
+            <span class="form-tip" id="providerHelp">
+              🌟 預設啟用免費雲端 AI：免金鑰，老師會根據您的發言靈活對話與糾錯。（對話內容會送至第三方免費服務 Pollinations 處理，請勿輸入個人隱私資訊；使用人數多時可能被限流，屆時會自動改用離線模式。）
+            </span>
+          </div>
+
+          <div class="form-group" id="groupApiKey" style="display: none;">
+            <label class="form-label" id="lblApiKey">API Key（金鑰）：</label>
+            <input type="password" class="form-input" id="cfgApiKey" placeholder="請貼上您的 API Key" />
+          </div>
+
+          <div class="form-group" id="groupApiUrl" style="display: none;">
+            <label class="form-label">API Endpoint（網址）：</label>
+            <input type="text" class="form-input" id="cfgApiUrl" placeholder="例如 https://api.dify.ai/v1" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">學習者程度設定：</label>
+            <select class="form-select" id="cfgLevel">
+              <option value="beginner" selected>初級 (Beginner) - 簡單單字、放慢語速、多鼓勵</option>
+              <option value="intermediate">中級 (Intermediate) - 自然會話、時態與介系詞糾錯</option>
+              <option value="advanced">上級 (Advanced) - 職場商務、道地慣用語</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">練習主題：</label>
+            <select class="form-select" id="cfgTopic">
+              <option value="daily" selected>💬 Daily Life 日常生活</option>
+              <option value="travel">✈️ Travel & Airport 旅遊與問路</option>
+              <option value="restaurant">🍽️ Restaurant & Café 餐廳點餐</option>
+              <option value="trends">🎬 Pop Culture 流行趨勢</option>
+              <option value="business">💼 Workplace 職場商務</option>
+              <option value="free">🗣️ Free Talk 自由漫談</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">🔊 老師的聲音（英語語音）：</label>
+            <select class="form-select" id="cfgVoice"></select>
+            <button type="button" class="btn-secondary" style="margin-top:8px;" onclick="previewSelectedVoice()">▶ 試聽這個聲音</button>
+            <div id="cfgVoiceHint" style="font-size:0.78rem;color:#64748b;margin-top:6px;"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" onclick="closeSettingsModal()">取消</button>
+          <button class="btn-primary-save" onclick="saveSettings()">儲存並套用</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. 麥克風被阻擋故障排除引導彈窗 -->
+    <div class="modal-overlay" id="micTroubleshootModal">
+      <div class="modal-card">
+        <div class="modal-header" style="background: #fff5f5; border-bottom-color: #feb2b2;">
+          <div class="modal-title" style="color: #c53030;">🎙️ 麥克風權限排解指南</div>
+          <button class="btn-icon" onclick="closeMicTroubleshootModal()">✕</button>
+        </div>
+        <div class="modal-body" id="micTroubleshootBody"></div>
+        <div class="modal-footer">
+          <button class="btn-secondary" onclick="closeMicTroubleshootModal()">先用鍵盤打字</button>
+          <button class="btn-primary-save" onclick="location.reload()">🔄 我已開啟權限，重新整理網頁</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==========================================================================
+       7. 原生 JavaScript 邏輯：雙師切換、AI 核心、語音合成(TTS)、英語辨識(STT)
+       ========================================================================== -->
+  <script>
+    /* ==========================================================================
+       A. 狀態與教師設定管理
+       ========================================================================== */
+    const TEACHERS_DATA = {
+      emma: {
+        id: 'emma',
+        name: 'Emma',
+        zhName: '艾瑪老師',
+        displayName: 'Emma (艾瑪老師)',
+        roleTag: '美式英語女教師',
+        avatarEmoji: '👩‍🏫',
+        image: './Emma老師.png',
+        gender: 'female',
+        svgId: 'teacherSvgEmma',
+        persona: 'warm, cheerful, articulate female American English tutor named Emma',
+        introEn: "Hi there! I'm Emma, your AI English speaking partner. Let's have a fun and relaxing conversation today!",
+        introZh: '哈囉！我是艾瑪老師 (Emma)，你的 AI 英語口說夥伴。今天我們一起輕鬆愉快地練習英文對話吧！',
+        previewText: "Hi! I'm Emma, your English speaking partner. How is your day going?"
+      },
+      alan: {
+        id: 'alan',
+        name: 'Alan',
+        zhName: '艾倫老師',
+        displayName: 'Alan (艾倫老師)',
+        roleTag: '美式英語男教師',
+        avatarEmoji: '👨‍🏫',
+        image: './Alan老師.png',
+        gender: 'male',
+        svgId: 'teacherSvgAlan',
+        persona: 'friendly, patient, encouraging male American English tutor named Alan',
+        introEn: "Hey there! I'm Alan, your AI English speaking partner. Don't worry about making mistakes—let's practice together!",
+        introZh: '嘿！我是艾倫老師 (Alan)，你的 AI 英語口說夥伴。別擔心說錯，我們一起自然練習英文對話吧！',
+        previewText: "Hey! I'm Alan, your English speaking partner. What would you like to talk about today?"
+      }
+    };
+
+    const state = {
+      isRecording: false,
+      isSpeaking: false,
+      latestTeacherText: "",
+      recognition: null,
+      recordedTranscript: "",
+      englishVoice: null,
+      turnCount: 0,
+      history: [],
+      sessionStarted: false,
+      photoFailed: {}
+    };
+
+    /* AI 與 BYOK 設定 (完整保留 localStorage 鍵值架構) */
+    const _initProvider = localStorage.getItem('en_ai_provider') || 'free_cloud';
+    const aiConfig = {
+      provider: _initProvider,
+      apiKey: localStorage.getItem('en_ai_api_key_' + _initProvider) || '',
+      apiUrl: localStorage.getItem('en_ai_api_url') || '',
+      level: localStorage.getItem('en_ai_level') || 'beginner',
+      topic: localStorage.getItem('en_ai_topic') || 'daily',
+      teacher: localStorage.getItem('en_ai_teacher') || 'emma'
+    };
+
+    /* 相容舊版或跨專案 localStorage 主題與教師代碼 */
+    (function normalizeStoredConfig() {
+      const legacyTopics = {
+        'daily life': 'daily',
+        'free talk': 'free',
+        'food': 'restaurant',
+        'anime': 'trends'
+      };
+      if (legacyTopics[aiConfig.topic]) aiConfig.topic = legacyTopics[aiConfig.topic];
+      if (!['daily', 'travel', 'restaurant', 'trends', 'business', 'free'].includes(aiConfig.topic)) {
+        aiConfig.topic = 'daily';
+      }
+      localStorage.setItem('en_ai_topic', aiConfig.topic);
+
+      if (!['emma', 'alan'].includes(aiConfig.teacher)) {
+        aiConfig.teacher = 'emma';
+      }
+      localStorage.setItem('en_ai_teacher', aiConfig.teacher);
+    })();
+
+    function getCurrentTeacher() {
+      return TEACHERS_DATA[aiConfig.teacher] || TEACHERS_DATA.emma;
+    }
+
+    /* ==========================================================================
+       A-1. 六大英語會話情境語料庫與 Few-Shot 範例
+       ========================================================================== */
+    const SCENARIOS_DATA = {
+      daily: {
+        id: 'daily',
+        name: 'Daily Life 日常生活',
+        desc: '日常寒暄、天氣、作息與週末計畫，輕鬆練習自然英文口說。',
+        greetingEn: "Hi! How's your day going so far? Did you do anything fun recently, or do you have any plans for the weekend?",
+        greetingZh: '嗨！你今天過得怎麼樣？最近有沒有做什麼有趣的事，或週末有什麼計畫呢？',
+        chips: [
+          { en: "I'm doing great! The weather is really nice today.", zh: '我很好！今天天氣真不錯。' },
+          { en: 'I stayed home and watched a movie last weekend.', zh: '上週末我待在家看了場電影。' },
+          { en: "I'm a bit tired today, so I just want to relax.", zh: '今天有點累，只想好好放鬆一下。' },
+          { en: 'I recently started a new hobby!', zh: '我最近開始了一項新興趣！' }
+        ],
+        fewShot: `
+[Scenario: Daily Life]
+Student: "Yesterday I go to park with my friend."
+Teacher: {
+  "speech_en": "That sounds relaxing! What did you and your friend do at the park?",
+  "translation_zh": "聽起來很放鬆耶！你和朋友在公園做了些什麼呢？",
+  "praise": "很棒的週末生活分享，語意非常清楚！",
+  "mistake": "因為提到「昨天 (Yesterday)」，動詞要用過去式 went，而且公園前通常會加上定冠詞 the。",
+  "better_way": "Yesterday, I went to the park with my friend."
+}`
+      },
+      travel: {
+        id: 'travel',
+        name: 'Travel & Airport 旅遊與問路',
+        desc: '機場報到、海關問答、飯店入住與街頭問路實戰模擬。',
+        greetingEn: "Welcome! Imagine you just arrived at the airport and need to find your hotel or buy a train ticket. How can I help you today?",
+        greetingZh: '歡迎！想像你剛抵達機場，準備找飯店或買車票。今天需要我幫你什麼忙呢？',
+        chips: [
+          { en: 'Excuse me, how do I get to the subway station?', zh: '不好意思，請問地鐵站怎麼走？' },
+          { en: 'Where can I pick up my checked luggage?', zh: '請問我在哪裡領取託運行李？' },
+          { en: "I'd like to check in, please. Here is my passport.", zh: '我要辦理入住，這是我的護照。' },
+          { en: 'Could you recommend any must-visit places nearby?', zh: '可以推薦附近必去的景點嗎？' }
+        ],
+        fewShot: `
+[Scenario: Travel & Airport]
+Student: "Excuse me, where is go to train station?"
+Teacher: {
+  "speech_en": "Sure! Walk straight for two blocks and turn left at the traffic light. Are you heading downtown?",
+  "translation_zh": "沒問題！直走兩個街區後在紅綠燈左轉就到了。你是要去市中心嗎？",
+  "praise": "開頭用 Excuse me 非常有禮貌！",
+  "mistake": "問路時不需把 is 和 go 連用，直接用 how do I get to... 或 where is the... 會更道地。",
+  "better_way": "Excuse me, how do I get to the train station?"
+}`
+      },
+      restaurant: {
+        id: 'restaurant',
+        name: 'Restaurant & Café 餐廳點餐',
+        desc: '咖啡廳點飲料、詢問店員推薦餐點、客製需求與結帳分帳。',
+        greetingEn: "Welcome in! Thanks for stopping by our café today. Are you ready to order, or would you like to hear today's specials?",
+        greetingZh: '歡迎光臨！感謝光臨我們的咖啡廳。準備好點餐了嗎，還是想聽聽今天的推薦特餐？',
+        chips: [
+          { en: 'Could I get an iced latte with oat milk, please?', zh: '請給我一杯冰燕麥奶拿鐵好嗎？' },
+          { en: 'What do you recommend on the menu today?', zh: '今天的菜單上有什麼推薦的嗎？' },
+          { en: 'May I have a glass of water without ice?', zh: '可以給我一杯去冰的水嗎？' },
+          { en: 'Check, please! Can we split the bill?', zh: '麻煩結帳！我們可以分開付嗎？' }
+        ],
+        fewShot: `
+[Scenario: Restaurant & Café]
+Student: "I want a hot coffee and give me a menu."
+Teacher: {
+  "speech_en": "Coming right up! Here is our menu. Would you like any dessert or pastry to go with your coffee?",
+  "translation_zh": "馬上為您送上！這是我們的菜單。需要搭配一份甜點或麵包嗎？",
+  "praise": "清楚表達了想要的飲品與需求！",
+  "mistake": "對店員點餐時用 I want / give me 較直接，改用 Could I have... 或 I'd like... 會更有禮貌自然。",
+  "better_way": "Could I have a hot coffee and see the menu, please?"
+}`
+      },
+      trends: {
+        id: 'trends',
+        name: 'Pop Culture 流行趨勢',
+        desc: '歐美影集、電影、音樂、Podcast 與社群流行話題暢聊。',
+        greetingEn: "Let's talk about entertainment and trends! Have you watched any great shows or movies lately, or been hooked on a new song?",
+        greetingZh: '來聊聊娛樂與流行趨勢吧！你最近有追什麼好看的影集、電影，或迷上哪首新歌嗎？',
+        chips: [
+          { en: "I've been binge-watching a great series on Netflix lately.", zh: '我最近一直在追一部超好看的 Netflix 影集。' },
+          { en: 'What kind of music do you usually listen to?', zh: '你平常都聽哪種類型的音樂？' },
+          { en: 'Have you seen any good movies recently?', zh: '你最近有看什麼好電影嗎？' },
+          { en: 'Everyone on social media is talking about AI tools now.', zh: '現在社群上大家都在討論 AI 工具。' }
+        ],
+        fewShot: `
+[Scenario: Pop Culture & Trends]
+Student: "I very like watching comedy movie."
+Teacher: {
+  "speech_en": "Comedy movies are awesome for cheering up! Who is your favorite comedy actor or what movie made you laugh the most?",
+  "translation_zh": "喜劇片最能讓人開心了！你最喜歡的喜劇演員是誰，或哪部電影讓你笑最慘？",
+  "praise": "很棒的電影偏好分享！",
+  "mistake": "英文不能直接說 very like（中式英文常見錯誤），要改用 really like；另外泛指某類電影時複數要用 movies。",
+  "better_way": "I really like watching comedy movies."
+}`
+      },
+      business: {
+        id: 'business',
+        name: 'Workplace 職場商務',
+        desc: '英文面試自我介紹、會議發言、禮貌請教與工作進度回報。',
+        greetingEn: "Great to meet you! Today we're practicing workplace English. To start, could you briefly introduce yourself or tell me about what you do?",
+        greetingZh: '很高興認識你！今天我們來練習職場商用英文。一開始，能請你簡單自我介紹或分享一下你的工作內容嗎？',
+        chips: [
+          { en: "Nice to meet you. I've been working in tech for three years.", zh: '很高興認識你，我在科技業工作三年了。' },
+          { en: 'Could you please clarify the deadline for this project?', zh: '請問可以再確認一下這個專案的截止日期嗎？' },
+          { en: "Sorry, I didn't quite catch that. Could you repeat it?", zh: '不好意思我沒聽清楚，可以請您再說一次嗎？' },
+          { en: 'Let me double-check the details and get back to you.', zh: '讓我再確認一下細節後回覆您。' }
+        ],
+        fewShot: `
+[Scenario: Workplace & Career]
+Student: "Let's discuss about the new project schedule."
+Teacher: {
+  "speech_en": "Sounds good. Let's review the key milestones first—which part of the schedule are you most concerned about?",
+  "translation_zh": "好主意。我們先檢視幾個重要時程節點，你最擔心哪個部分的進度呢？",
+  "praise": "很主動帶領會議討論，表達得相當專業！",
+  "mistake": "discuss 本身就是及物動詞，意思已經包含「關於」，後面不需要加 about！",
+  "better_way": "Let's discuss the new project schedule."
+}`
+      },
+      free: {
+        id: 'free',
+        name: 'Free Talk 自由漫談',
+        desc: '無固定主題限制，像外國朋友一樣隨意聊生活、想法或任何事。',
+        greetingEn: "No set topic today—we can chat about anything on your mind! What's something interesting that happened to you this week?",
+        greetingZh: '今天沒有固定主題，想到什麼都可以自由聊！這週有發生什麼有趣的事嗎？',
+        chips: [
+          { en: 'Something exciting happened to me this week!', zh: '這週我遇到了一件超開心的事！' },
+          { en: 'Can we talk about travel and food?', zh: '我們可以聊聊旅遊和美食嗎？' },
+          { en: 'I want to practice expressing my opinions in English.', zh: '我想練習用英文表達自己的想法。' },
+          { en: 'What do you like to do in your free time?', zh: '你空閒的時候喜歡做什麼？' }
+        ],
+        fewShot: `
+[Scenario: Free Talk]
+Student: "I want go to sleep early tonight because tomorrow have meeting."
+Teacher: {
+  "speech_en": "That's smart—getting enough sleep really helps before a big day! What is your meeting about tomorrow?",
+  "translation_zh": "很聰明的決定！重要日子前睡飽真的很有幫助。你明天的會議是關於什麼呢？",
+  "praise": "把想早睡的原因表達得很完整！",
+  "mistake": "want 後面要接不定詞 to（want to go）；另外英文子句需要主詞，tomorrow I have a meeting（不可省略主詞 I 與冠詞 a）。",
+  "better_way": "I want to go to sleep early tonight because I have a meeting tomorrow."
+}`
+      }
+    };
+
+    /* DOM 節點快取 */
+    const chatBox = document.getElementById('chatBox');
+    const avatarBox = document.getElementById('avatarBox');
+    const teacherStatusBadge = document.getElementById('teacherStatusBadge');
+    const teacherLiveQuote = document.getElementById('teacherLiveQuote');
+    const teacherTitle = document.getElementById('teacherTitle');
+    const teacherRoleTag = document.getElementById('teacherRoleTag');
+    const scenarioDescBar = document.getElementById('scenarioDescBar');
+    const btnMicMain = document.getElementById('btnMicMain');
+    const micIcon = document.getElementById('micIcon');
+    const micLabel = document.getElementById('micLabel');
+    const btnCancelRec = document.getElementById('btnCancelRec');
+    const liveTranscriptBox = document.getElementById('liveTranscriptBox');
+    const liveTranscriptText = document.getElementById('liveTranscriptText');
+    const keyboardInput = document.getElementById('keyboardInput');
+    const aiStatusDot = document.getElementById('aiStatusDot');
+    const aiStatusText = document.getElementById('aiStatusText');
+    const aiStatusBadge = document.getElementById('aiStatusBadge');
+
+    /* ==========================================================================
+       B. 雙師切換、啟動課程與情境切換系統
+       ========================================================================== */
+    function handleTeacherPhotoError() {
+      const t = getCurrentTeacher();
+      state.photoFailed[t.id] = true;
+      const photo = document.getElementById('teacherPhoto');
+      if (photo) photo.style.display = 'none';
+      const svgEmma = document.getElementById('teacherSvgEmma');
+      const svgAlan = document.getElementById('teacherSvgAlan');
+      if (svgEmma) svgEmma.style.display = (t.id === 'emma') ? 'block' : 'none';
+      if (svgAlan) svgAlan.style.display = (t.id === 'alan') ? 'block' : 'none';
+    }
+
+    function applyTeacherUI(resetVoiceOverride = false) {
+      const t = getCurrentTeacher();
+      teacherTitle.textContent = t.displayName;
+      teacherRoleTag.textContent = t.roleTag;
+
+      // 依所選教師切換頭像圖片（若圖片載入失敗則自動退回 SVG 備援頭像）
+      const photo = document.getElementById('teacherPhoto');
+      const svgEmma = document.getElementById('teacherSvgEmma');
+      const svgAlan = document.getElementById('teacherSvgAlan');
+      const useFallbackSvg = !!state.photoFailed[t.id];
+
+      if (photo) {
+        if (!useFallbackSvg) {
+          if (photo.getAttribute('src') !== t.image) {
+            photo.setAttribute('src', t.image);
+          }
+          photo.alt = t.displayName;
+          photo.style.display = 'block';
+        } else {
+          photo.style.display = 'none';
+        }
+      }
+      if (svgEmma) svgEmma.style.display = (useFallbackSvg && t.id === 'emma') ? 'block' : 'none';
+      if (svgAlan) svgAlan.style.display = (useFallbackSvg && t.id === 'alan') ? 'block' : 'none';
+
+      // 同步開場卡片高亮
+      const cardEmma = document.getElementById('pickEmma');
+      const cardAlan = document.getElementById('pickAlan');
+      if (cardEmma) cardEmma.classList.toggle('active', t.id === 'emma');
+      if (cardAlan) cardAlan.classList.toggle('active', t.id === 'alan');
+
+      // 更新舞台預設引言（若尚未開課）
+      if (!state.sessionStarted) {
+        teacherLiveQuote.textContent = `"${t.previewText}"`;
+      }
+
+      if (resetVoiceOverride) {
+        localStorage.removeItem('en_tts_voice_name');
+      }
+      if ('speechSynthesis' in window) {
+        state.englishVoice = pickBestEnglishVoice(window.speechSynthesis.getVoices(), false, t.id);
+      }
+    }
+
+    function selectTeacher(teacherId, announceInChat = false) {
+      if (!TEACHERS_DATA[teacherId]) return;
+      const changed = aiConfig.teacher !== teacherId;
+      aiConfig.teacher = teacherId;
+      localStorage.setItem('en_ai_teacher', teacherId);
+      applyTeacherUI(changed);
+
+      if (announceInChat && state.sessionStarted) {
+        const t = getCurrentTeacher();
+        appendTeacherMessage(t.introEn, t.introZh);
+      }
+    }
+
+    function toggleTeacherQuick() {
+      const nextId = aiConfig.teacher === 'emma' ? 'alan' : 'emma';
+      selectTeacher(nextId, true);
+    }
+
+    async function startAppSession() {
+      document.getElementById('startOverlay').style.display = 'none';
+      state.sessionStarted = true;
+
+      initSpeechSynthesis();
+      initSpeechRecognition();
+      updateAIBadgeUI();
+      applyTeacherUI(false);
+
+      const t = getCurrentTeacher();
+      const activeTopic = aiConfig.topic || 'daily';
+
+      // 顯示老師歡迎氣泡並播放語音
+      appendTeacherMessage(t.introEn, t.introZh, '', false, async () => {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            stream.getTracks().forEach(track => track.stop());
+          } catch (err) {
+            console.warn('初次檢查麥克風權限：', err);
+            if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+              showMicTroubleshootModal(err);
+            }
+          }
+        }
+        switchScenario(activeTopic, true);
+      });
+    }
+
+    function switchScenario(topicKey, announce = true) {
+      const scenario = SCENARIOS_DATA[topicKey] || SCENARIOS_DATA.daily;
+      aiConfig.topic = scenario.id;
+      localStorage.setItem('en_ai_topic', scenario.id);
+
+      document.querySelectorAll('.scenario-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.topic === scenario.id);
+      });
+
+      if (scenarioDescBar) {
+        scenarioDescBar.textContent = `📌 情境說明：${scenario.desc}`;
+      }
+
+      renderStarterChips(scenario.chips);
+      teacherLiveQuote.textContent = `"${scenario.greetingEn}"`;
+      state.history = [];
+      state.difyConversationId = '';
+      state.openSeq = (state.openSeq || 0) + 1;
+
+      if (announce) {
+        openScenario(scenario, state.openSeq);
+      }
+    }
+
+    /** 開場：有 Gemini 金鑰時由 AI 依情境先提問；否則使用情境開場引導 */
+    async function openScenario(scenario, seq) {
+      const aiReady = aiConfig.provider === 'gemini' && aiConfig.apiKey;
+      if (!aiReady) {
+        state.history.push({ role: 'assistant', content: scenario.greetingEn });
+        appendTeacherMessage(scenario.greetingEn, scenario.greetingZh);
+        return;
+      }
+      teacherStatusBadge.textContent = '💭 老師準備中...';
+      state.history.push({
+        role: 'user',
+        content: `[Lesson Start] Set the scene for "${scenario.name}" and ask the student 1 natural opening question in English.`
+      });
+      try {
+        const r = await callGeminiAPI(state.history);
+        if (seq !== state.openSeq) return;
+        state.history.push({ role: 'assistant', content: r.speechText });
+        appendTeacherMessage(r.speechText, r.translationText);
+      } catch (err) {
+        console.error('開場 AI 請求錯誤：', err);
+        if (seq !== state.openSeq) return;
+        state.history = [{ role: 'assistant', content: scenario.greetingEn }];
+        showAIErrorNotice(err);
+        appendTeacherMessage(scenario.greetingEn, scenario.greetingZh);
+      }
+    }
+
+    function showAIErrorNotice(err) {
+      const note = document.createElement('div');
+      note.style.cssText = 'margin:8px auto;padding:8px 12px;max-width:90%;background:#fffaf0;border:1px solid #fbd38d;border-radius:10px;color:#975a16;font-size:0.8rem;text-align:center;';
+      note.textContent = '⚠️ AI 連線失敗，這句改用離線模擬回覆。原因：' + (err && err.message ? err.message : err);
+      chatBox.appendChild(note);
+      scrollToBottom();
+    }
+
+    function renderStarterChips(chips) {
+      const container = document.getElementById('starterChipsList');
+      if (!container || !chips) return;
+      container.innerHTML = chips.map(chip => `
+        <button type="button" class="chip-item" title="${escapeHtml(chip.zh)}" onclick="handleChipClick('${escapeQuotes(chip.en)}')">
+          <span>💬</span>
+          <span>${escapeHtml(chip.en)}</span>
+        </button>
+      `).join('');
+    }
+
+    function handleChipClick(text) {
+      if (state.busy) return;
+      keyboardInput.value = text;
+      handleStudentSubmission(text);
+    }
+
+    /* ==========================================================================
+       C. 語音合成 (TTS - Web Speech API: en-US 為主，支援 Emma 女聲 / Alan 男聲)
+       ========================================================================== */
+    const MALE_NATURAL_KEYWORDS = ['guy', 'christopher', 'andrew', 'brian', 'davis', 'eric', 'steffan', 'brandon', 'tony', 'jason', 'ryan', 'roger'];
+    const MALE_GENERAL_KEYWORDS = ['microsoft david', 'microsoft mark', 'google uk english male', 'daniel', 'alex', 'george', 'david', 'mark', 'fred', 'male'];
+    const FEMALE_NATURAL_KEYWORDS = ['emma', 'aria', 'jenny', 'ava', 'michelle', 'ana', 'sonia', 'libby', 'ashley', 'cora', 'amber'];
+    const FEMALE_GENERAL_KEYWORDS = ['google us english', 'microsoft zira', 'microsoft hazel', 'samantha', 'victoria', 'karen', 'female', 'woman'];
+    const MALE_DETECT_RE = /\b(guy|christopher|andrew|brian|davis|eric|steffan|brandon|tony|jason|ryan|roger|david|mark|daniel|alex|george|fred|male)\b/i;
+
+    function isNaturalVoice(v) {
+      return !!v && /online|natural/i.test(v.name);
+    }
+
+    function isUsEnglish(v) {
+      return !!v && v.lang && v.lang.toLowerCase().replace('_', '-') === 'en-us';
+    }
+
+    function sortEnglishVoices(voices) {
+      return voices
+        .filter(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith('en'))
+        .sort((a, b) => {
+          const usDiff = (isUsEnglish(b) ? 1 : 0) - (isUsEnglish(a) ? 1 : 0);
+          if (usDiff !== 0) return usDiff;
+          return (isNaturalVoice(b) ? 1 : 0) - (isNaturalVoice(a) ? 1 : 0);
+        });
+    }
+
+    function hasMaleEnglishVoice(voices) {
+      return sortEnglishVoices(voices).some(v => MALE_DETECT_RE.test(v.name));
+    }
+
+    /**
+     * 依教師性別挑選最適合的英語語音（優先 en-US 與自然神經網路語音）
+     */
+    function pickBestEnglishVoice(voices, ignoreSaved = false, teacherId = aiConfig.teacher) {
+      const enVoices = sortEnglishVoices(voices);
+      if (!enVoices.length) return null;
+
+      if (!ignoreSaved) {
+        const savedName = localStorage.getItem('en_tts_voice_name');
+        if (savedName) {
+          const saved = enVoices.find(v => v.name === savedName);
+          if (saved) return saved;
+        }
+      }
+
+      const findByKeywords = (list, requireNatural, preferUs) => {
+        for (const kw of list) {
+          const matched = enVoices.find(v => {
+            if (requireNatural && !isNaturalVoice(v)) return false;
+            if (preferUs && !isUsEnglish(v)) return false;
+            return v.name.toLowerCase().includes(kw);
+          });
+          if (matched) return matched;
+        }
+        return null;
+      };
+
+      if (teacherId === 'alan') {
+        return (
+          findByKeywords(MALE_NATURAL_KEYWORDS, true, true) ||
+          findByKeywords(MALE_NATURAL_KEYWORDS, true, false) ||
+          enVoices.find(v => isNaturalVoice(v) && isUsEnglish(v) && MALE_DETECT_RE.test(v.name)) ||
+          findByKeywords(MALE_GENERAL_KEYWORDS, false, true) ||
+          findByKeywords(MALE_GENERAL_KEYWORDS, false, false) ||
+          enVoices.find(v => MALE_DETECT_RE.test(v.name)) ||
+          enVoices[0]
+        );
+      }
+
+      return (
+        findByKeywords(FEMALE_NATURAL_KEYWORDS, true, true) ||
+        findByKeywords(FEMALE_NATURAL_KEYWORDS, true, false) ||
+        enVoices.find(v => isNaturalVoice(v) && isUsEnglish(v) && !MALE_DETECT_RE.test(v.name)) ||
+        findByKeywords(FEMALE_GENERAL_KEYWORDS, false, true) ||
+        findByKeywords(FEMALE_GENERAL_KEYWORDS, false, false) ||
+        enVoices.find(v => !MALE_DETECT_RE.test(v.name)) ||
+        enVoices[0]
+      );
+    }
+
+    function initSpeechSynthesis() {
+      if (!('speechSynthesis' in window)) return;
+
+      function loadVoices() {
+        const voices = window.speechSynthesis.getVoices();
+        state.englishVoice = pickBestEnglishVoice(voices, false, aiConfig.teacher);
+        const sel = document.getElementById('cfgVoice');
+        if (sel && sel.options.length <= 1) populateVoiceList();
+      }
+
+      loadVoices();
+      if (window.speechSynthesis.onvoiceschanged !== undefined) {
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      }
+    }
+
+    function populateVoiceList(teacherOverride = null) {
+      const sel = document.getElementById('cfgVoice');
+      const hint = document.getElementById('cfgVoiceHint');
+      if (!sel) return;
+      if (!('speechSynthesis' in window)) {
+        sel.innerHTML = '<option value="">此瀏覽器不支援語音合成</option>';
+        return;
+      }
+
+      const activeTeacherId = teacherOverride || document.getElementById('cfgTeacher')?.value || aiConfig.teacher;
+      const en = sortEnglishVoices(window.speechSynthesis.getVoices());
+      const saved = localStorage.getItem('en_tts_voice_name') || '';
+
+      sel.innerHTML = '<option value="">自動挑選（推薦）</option>';
+      en.forEach(v => {
+        const o = document.createElement('option');
+        o.value = v.name;
+        const langTag = v.lang ? ` [${v.lang}]` : '';
+        o.textContent = v.name + langTag + (isNaturalVoice(v) ? '  ⭐自然語音' : '');
+        sel.appendChild(o);
+      });
+      sel.value = saved;
+
+      if (hint) {
+        if (!en.length) {
+          hint.textContent = '⚠️ 找不到英語語音，請改用 Microsoft Edge 或 Chrome 開啟，或於系統新增「English (United States)」語音包。';
+        } else if (activeTeacherId === 'alan' && !hasMaleEnglishVoice(en)) {
+          hint.textContent = '💡 目前瀏覽器未偵測到英語男聲，建議使用 Microsoft Edge（內建 Guy、Andrew 等自然男聲），目前已暫用可用英語語音。';
+        } else if (!en.some(isNaturalVoice)) {
+          hint.textContent = '💡 目前瀏覽器沒有「自然語音」。改用 Microsoft Edge 開啟本頁，通常會出現 Aria、Jenny（女聲）或 Guy、Andrew（男聲）等自然美式語音。';
+        } else {
+          hint.textContent = activeTeacherId === 'alan'
+            ? '✅ 偵測到自然語音（⭐），Alan 推薦選擇 Guy、Andrew 或 Christopher 等男聲，再按「試聽」。'
+            : '✅ 偵測到自然語音（⭐），Emma 推薦選擇 Aria、Jenny 或 Emma 等女聲，再按「試聽」。';
+        }
+      }
+    }
+
+    function onSettingsTeacherChange() {
+      const selVoice = document.getElementById('cfgVoice');
+      if (selVoice) selVoice.value = '';
+      localStorage.removeItem('en_tts_voice_name');
+      populateVoiceList(document.getElementById('cfgTeacher').value);
+    }
+
+    function buildUtterance(text, voice) {
+      const natural = isNaturalVoice(voice);
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = (voice && voice.lang) ? voice.lang : 'en-US';
+      utterance.rate = aiConfig.level === 'beginner' ? (natural ? 0.92 : 0.88) : (natural ? 1.0 : 0.96);
+      utterance.pitch = natural ? 1.0 : 1.02;
+      if (voice) utterance.voice = voice;
+      return utterance;
+    }
+
+    function previewSelectedVoice() {
+      if (!('speechSynthesis' in window)) return;
+      const name = document.getElementById('cfgVoice').value;
+      const teacherId = document.getElementById('cfgTeacher')?.value || aiConfig.teacher;
+      const t = TEACHERS_DATA[teacherId] || TEACHERS_DATA.emma;
+      const voices = window.speechSynthesis.getVoices();
+      const voice = name ? voices.find(v => v.name === name) : pickBestEnglishVoice(voices, true, teacherId);
+      window.speechSynthesis.cancel();
+      const u = buildUtterance(t.previewText, voice);
+      setTimeout(() => window.speechSynthesis.speak(u), 120);
+    }
+
+    function cleanForSpeech(text) {
+      return String(text)
+        .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
+        .replace(/[*_`#~>|]/g, '')
+        .replace(/（[^）]*）|\([^)]*\)/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function splitSentences(text) {
+      const parts = text.match(/[^.!?\n]+(?:[.!?]+(?=\s|$)|$)/g) || [];
+      return parts.map(p => p.trim()).filter(Boolean);
+    }
+
+    function speakTeacher(text, onEndCallback) {
+      if (!('speechSynthesis' in window)) {
+        if (typeof onEndCallback === 'function') onEndCallback();
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      state.latestTeacherText = text;
+
+      if (!state.englishVoice) {
+        const allVoices = window.speechSynthesis.getVoices();
+        state.englishVoice = pickBestEnglishVoice(allVoices, false, aiConfig.teacher);
+        if (!state.englishVoice && allVoices.length > 0 && !state.voiceWarned) {
+          state.voiceWarned = true;
+          const note = document.createElement('div');
+          note.style.cssText = 'margin:8px auto;padding:8px 12px;max-width:90%;background:#fff5f5;border:1px solid #feb2b2;border-radius:10px;color:#c53030;font-size:0.8rem;text-align:center;';
+          note.textContent = '🔇 目前裝置找不到英語語音，建議使用 Chrome / Edge 開啟，或於系統語音設定下載「English (United States)」語音包。';
+          chatBox.appendChild(note);
+          scrollToBottom();
+        }
+      }
+
+      teacherLiveQuote.textContent = `"${text}"`;
+
+      const sentences = splitSentences(cleanForSpeech(text));
+      if (!sentences.length) {
+        if (typeof onEndCallback === 'function') onEndCallback();
+        return;
+      }
+
+      let finished = false;
+      const finishSpeaking = () => {
+        if (finished) return;
+        finished = true;
+        state.isSpeaking = false;
+        avatarBox.classList.remove('speaking');
+        teacherStatusBadge.textContent = '💬 聆聽待命中';
+        teacherStatusBadge.className = 'status-pill';
+        if (typeof onEndCallback === 'function') onEndCallback();
+      };
+
+      const utterances = sentences.map((sentence, i) => {
+        const u = buildUtterance(sentence, state.englishVoice);
+        if (i === 0) {
+          u.onstart = () => {
+            state.isSpeaking = true;
+            avatarBox.classList.add('speaking');
+            teacherStatusBadge.textContent = '🔊 說話中...';
+            teacherStatusBadge.className = 'status-pill speaking';
+          };
+        }
+        if (i === sentences.length - 1) u.onend = finishSpeaking;
+        u.onerror = (e) => { console.warn('TTS 錯誤：', e.error); finishSpeaking(); };
+        return u;
+      });
+
+      setTimeout(() => utterances.forEach(u => window.speechSynthesis.speak(u)), 120);
+    }
+
+    function replayLatestTeacherVoice() {
+      if (!state.latestTeacherText) return;
+      speakTeacher(state.latestTeacherText);
+    }
+
+    /* ==========================================================================
+       D. 初學者友善英語語音辨識 (STT: en-US, 支援停頓思考與 Android 自動接續)
+       ========================================================================== */
+    function initSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert('您的瀏覽器不支援語音辨識，建議使用 Google Chrome 或 Microsoft Edge 瀏覽器。');
+        btnMicMain.disabled = true;
+        return;
+      }
+
+      state.recognition = new SpeechRecognition();
+      state.recognition.lang = 'en-US';
+      const isAndroid = /Android/i.test(navigator.userAgent);
+      state.recognition.continuous = !isAndroid;
+      state.recognition.interimResults = true;
+      state.recognition.maxAlternatives = 1;
+      state.committedTranscript = "";
+      state.sessionTranscript = "";
+      state.isRestarting = false;
+
+      state.recognition.onstart = () => {
+        state.isRecording = true;
+        if (state.isRestarting) {
+          state.isRestarting = false;
+          return;
+        }
+        state.recordedTranscript = "";
+        state.committedTranscript = "";
+        state.sessionTranscript = "";
+
+        btnMicMain.classList.add('recording');
+        micIcon.textContent = '✅';
+        micLabel.textContent = '我說完了，送出回答！';
+        btnCancelRec.classList.add('show');
+
+        liveTranscriptBox.classList.add('active');
+        liveTranscriptText.textContent = '正在專心聽您說... 請用英語回答（慢慢說不用急）';
+
+        teacherStatusBadge.textContent = '👂 專心聆聽中...';
+        teacherStatusBadge.className = 'status-pill listening';
+      };
+
+      state.recognition.onresult = (event) => {
+        let sessionText = '';
+        for (let i = 0; i < event.results.length; i++) {
+          sessionText += event.results[i][0].transcript;
+        }
+        state.sessionTranscript = sessionText;
+        const prefix = state.committedTranscript ? state.committedTranscript.trim() + ' ' : '';
+        state.recordedTranscript = (prefix + sessionText).trim();
+        if (state.recordedTranscript) {
+          liveTranscriptText.textContent = `" ${state.recordedTranscript} "`;
+        }
+      };
+
+      state.recognition.onerror = (event) => {
+        console.warn('語音辨識狀態：', event.error);
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          showMicTroubleshootModal(event.error);
+          resetMicUI();
+        } else if (event.error === 'audio-capture' || event.error === 'network') {
+          state.isRecording = false;
+          resetMicUI();
+          alert(event.error === 'network'
+            ? '語音辨識需要網路連線，請確認網路後再試一次。'
+            : '無法使用麥克風，請確認沒有其他程式正在使用麥克風後再試一次。');
+        }
+      };
+
+      state.recognition.onend = () => {
+        if (state.sessionTranscript) {
+          state.committedTranscript = (state.committedTranscript + ' ' + state.sessionTranscript).trim();
+          state.sessionTranscript = "";
+        }
+        if (state.isRecording) {
+          state.isRestarting = true;
+          setTimeout(() => {
+            if (!state.isRecording) return;
+            try {
+              state.recognition.start();
+            } catch (e) {
+              state.isRestarting = false;
+            }
+          }, 200);
+        }
+      };
+    }
+
+    async function handleMicButtonClick() {
+      if (window.speechSynthesis && window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+      }
+
+      if (!state.isRecording) {
+        if (state.busy) return; // 老師還在思考，先不要開始錄音
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            stream.getTracks().forEach(track => track.stop());
+            await new Promise(r => setTimeout(r, 300));
+          } catch (err) {
+            console.error('麥克風存取失敗：', err);
+            showMicTroubleshootModal(err);
+            return;
+          }
+        }
+
+        try {
+          state.recognition.start();
+        } catch (err) {
+          console.warn('Recognition start error:', err);
+          showMicTroubleshootModal(err);
+        }
+      } else {
+        finishAndSubmitSpeech();
+      }
+    }
+
+    function finishAndSubmitSpeech() {
+      state.isRecording = false;
+      try {
+        state.recognition.stop();
+      } catch (e) {}
+
+      const textToSend = [state.committedTranscript, state.sessionTranscript].filter(Boolean).join(' ').trim() || state.recordedTranscript;
+      resetMicUI();
+
+      if (!textToSend || !textToSend.trim()) {
+        alert('剛才好像沒有聽清楚您的聲音，請再點一次麥克風試試看喔！');
+        return;
+      }
+
+      handleStudentSubmission(textToSend);
+    }
+
+    function cancelRecording() {
+      state.isRecording = false;
+      try {
+        state.recognition.stop();
+      } catch (e) {}
+      resetMicUI();
+    }
+
+    function resetMicUI() {
+      state.isRecording = false;
+      btnMicMain.classList.remove('recording');
+      micIcon.textContent = '🎤';
+      micLabel.textContent = '按下開始說話（英語）';
+      btnCancelRec.classList.remove('show');
+      liveTranscriptBox.classList.remove('active');
+      teacherStatusBadge.textContent = '💬 對話中';
+      teacherStatusBadge.className = 'status-pill';
+    }
+
+    /* ==========================================================================
+       E. AI 對話與智慧文法糾錯核心 (共用 System Prompt + 多供應商 BYOK)
+       ========================================================================== */
+    async function handleStudentSubmission(studentText) {
+      const cleanText = (studentText || '').trim();
+      if (!cleanText || state.busy) return;
+      state.busy = true;
+      const seq = state.openSeq;
+
+      appendStudentMessage(cleanText);
+      state.history.push({ role: 'user', content: cleanText });
+
+      teacherStatusBadge.textContent = '💭 老師思考中...';
+      teacherLiveQuote.textContent = `"Hmm, let me think...（正在為您整理回應與口說建議...）"`;
+
+      try {
+        const aiResponse = await requestAICoachResponse(cleanText, state.history);
+        if (seq !== state.openSeq) return; // 等待期間已切換情境，丟棄過期回應
+        state.history.push({ role: 'assistant', content: aiResponse.speechText });
+        appendTeacherMessage(aiResponse.speechText, aiResponse.translationText, aiResponse.feedbackHTML);
+      } catch (err) {
+        console.error('AI 請求錯誤：', err);
+        if (seq !== state.openSeq) return;
+        const fallback = generateOfflineResponse(cleanText);
+        state.history.push({ role: 'assistant', content: fallback.speechText });
+        showAIErrorNotice(err);
+        appendTeacherMessage(fallback.speechText, fallback.translationText, fallback.feedbackHTML);
+      } finally {
+        state.busy = false;
+      }
+    }
+
+    async function requestAICoachResponse(userText, history) {
+      if (aiConfig.provider === 'free_cloud') {
+        return await callFreeCloudAPI(history);
+      } else if (aiConfig.provider === 'dify' && aiConfig.apiKey) {
+        return await callDifyAPI(userText);
+      } else if (['openai', 'grok', 'deepseek'].includes(aiConfig.provider) && aiConfig.apiKey) {
+        return await callOpenAICompatibleAPI(history);
+      } else if (aiConfig.provider === 'gemini' && aiConfig.apiKey) {
+        return await callGeminiAPI(history);
+      } else {
+        return generateOfflineResponse(userText);
+      }
+    }
+
+    /** 共用英語教師 System Prompt（由 free_cloud / OpenAI 相容 / Gemini 共用） */
+    function buildTutorSystemPrompt() {
+      const sc = SCENARIOS_DATA[aiConfig.topic] || SCENARIOS_DATA.daily;
+      const t = getCurrentTeacher();
+      return `
+You are ${t.persona}.
+Current Practice Scenario: [${sc.name}] — ${sc.desc}
+Student English Level: ${aiConfig.level}.
+
+[Core Coaching Rules]
+${aiConfig.topic === 'free'
+  ? `1. This is [Free Talk]. Chat naturally like a supportive English-speaking friend. Follow whatever topic the student brings up, show genuine curiosity, and move the conversation forward.`
+  : `1. Lead an authentic roleplay within [${sc.name}]. Stay inside this scenario and progress through realistic situations unless the student explicitly asks to switch topics.`}
+2. Keep your spoken reply ("speech_en") warm, natural, and concise: a short reaction/acknowledgment + your reply + exactly 1 engaging follow-up question. Avoid long lectures.
+3. Match your English vocabulary and sentence complexity to the student's level (${aiConfig.level}). For "beginner", use clear, simple everyday words and shorter sentences.
+4. Always provide helpful feedback in Traditional Chinese (繁體中文) for the correction card:
+   - "praise": Briefly praise what the student expressed well (in Traditional Chinese).
+   - "mistake": Point out grammar, verb tense, preposition (in/on/at/to/for), article (a/an/the), singular/plural, or Chinglish errors clearly in Traditional Chinese. If there is no clear error, explain a small way to sound even more natural (or leave empty string "").
+   - "better_way": Provide 1 natural, idiomatic English sentence example showing how a native speaker would say it. If the student wrote in Chinese, show how to say it in English here.
+
+[Scenario Reference Example]
+${sc.fewShot}
+
+Return ONLY valid JSON with no extra text or markdown code fences:
+{"speech_en":"Your natural English reply for TTS","translation_zh":"speech_en 的繁體中文翻譯","praise":"繁體中文稱讚","mistake":"繁體中文文法或用詞重點提示","better_way":"A natural English sentence example"}
+`;
+    }
+
+    /** 取最近 n 則對話，並移除開頭的 assistant 訊息，確保第一則是 user */
+    function trimHistory(history, n) {
+      const h = history.slice(-n);
+      while (h.length && h[0].role !== 'user') h.shift();
+      return h;
+    }
+
+    async function callFreeCloudAPI(history) {
+      const endpoint = 'https://text.pollinations.ai/openai/chat/completions';
+      const messages = [
+        { role: 'system', content: buildTutorSystemPrompt() },
+        ...trimHistory(history, 6)
+      ];
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'openai', messages }),
+        signal: controller.signal
+      });
+
+      clearTimeout(timeoutId);
+      if (!res.ok) throw new Error(`Free Cloud API HTTP ${res.status}`);
+      const data = await res.json();
+      return parseJSONorRawAIResponse(data.choices[0].message.content);
+    }
+
+    async function callDifyAPI(query) {
+      const endpoint = (aiConfig.apiUrl || 'https://api.dify.ai/v1').replace(/\/+$/, '') + '/chat-messages';
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${aiConfig.apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          inputs: {
+            target_language: 'English',
+            teacher: aiConfig.teacher,
+            level: aiConfig.level,
+            topic: aiConfig.topic
+          },
+          query,
+          conversation_id: state.difyConversationId || '',
+          response_mode: 'blocking',
+          user: 'student-user'
+        })
+      });
+
+      if (!res.ok) throw new Error(`Dify API 錯誤 HTTP ${res.status}`);
+      const data = await res.json();
+      if (data.conversation_id) state.difyConversationId = data.conversation_id;
+      return parseJSONorRawAIResponse(data.answer || "Thanks for sharing! Tell me more about that.");
+    }
+
+    async function callOpenAICompatibleAPI(history) {
+      let endpoint = 'https://api.openai.com/v1/chat/completions';
+      let model = 'gpt-4o-mini';
+
+      if (aiConfig.provider === 'grok') {
+        endpoint = 'https://api.x.ai/v1/chat/completions';
+        model = 'grok-4.3';
+      } else if (aiConfig.provider === 'deepseek') {
+        endpoint = 'https://api.deepseek.com/chat/completions';
+        model = 'deepseek-chat';
+      } else if (aiConfig.apiUrl) {
+        endpoint = aiConfig.apiUrl.replace(/\/+$/, '') + '/chat/completions';
+      }
+
+      const messages = [
+        { role: 'system', content: buildTutorSystemPrompt() },
+        ...trimHistory(history, 6)
+      ];
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${aiConfig.apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ model, messages, temperature: 0.7 })
+      });
+
+      if (!res.ok) throw new Error(`API 錯誤 HTTP ${res.status}`);
+      const data = await res.json();
+      return parseJSONorRawAIResponse(data.choices[0].message.content);
+    }
+
+    async function callGeminiAPI(history) {
+      const GEMINI_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
+      const TIMEOUT_MS = 9000;
+
+      const contents = history.slice(-8).map(m => ({
+        role: m.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: m.content }]
+      }));
+      while (contents.length && contents[0].role !== 'user') contents.shift();
+
+      const body = JSON.stringify({
+        contents,
+        systemInstruction: { parts: [{ text: buildTutorSystemPrompt() }] },
+        generationConfig: { responseMimeType: 'application/json' }
+      });
+
+      let lastError = null;
+      for (const model of GEMINI_MODELS) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+        const t0 = performance.now();
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': aiConfig.apiKey },
+            body,
+            signal: ctrl.signal
+          });
+          clearTimeout(timer);
+
+          if (!res.ok) {
+            let detail = '';
+            try { detail = (await res.json()).error.message; } catch (e) {}
+            const err = new Error(`Gemini API 錯誤 HTTP ${res.status}（${model}）${detail}`);
+            err.status = res.status;
+            throw err;
+          }
+          const data = await res.json();
+          console.log(`[計時] ${model} 回應耗時：${Math.round(performance.now() - t0)} 毫秒`);
+          const rawText = data.candidates[0].content.parts.map(p => p.text || '').join('');
+          return parseJSONorRawAIResponse(rawText);
+        } catch (err) {
+          clearTimeout(timer);
+          if (err.name === 'AbortError') err.message = `Gemini 回應逾時（${model}，超過 ${TIMEOUT_MS / 1000} 秒）`;
+          console.warn(`[重試] ${model} 失敗：`, err.message);
+          lastError = err;
+          if ([400, 401, 403].includes(err.status)) break;
+        }
+      }
+      throw lastError;
+    }
+
+    function parseJSONorRawAIResponse(text) {
+      try {
+        const jsonMatch = text.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          const parsed = JSON.parse(jsonMatch[0]);
+          if (!parsed.speech_en || typeof parsed.speech_en !== 'string') {
+            throw new SyntaxError('AI 回覆缺少 speech_en 欄位');
+          }
+          const feedbackCards = [];
+          if (parsed.praise) {
+            feedbackCards.push(`
+              <div class="feedback-row">
+                <span class="feedback-tag tag-praise">🌟 稱讚</span>
+                <span>${escapeHtml(parsed.praise)}</span>
+              </div>
+            `);
+          }
+          if (parsed.mistake) {
+            feedbackCards.push(`
+              <div class="feedback-row">
+                <span class="feedback-tag tag-mistake">💡 文法與用詞提示</span>
+                <span>${escapeHtml(parsed.mistake)}</span>
+              </div>
+            `);
+          }
+          if (parsed.better_way) {
+            feedbackCards.push(`
+              <div class="feedback-row">
+                <span class="feedback-tag tag-better">✨ 道地口說例句</span>
+                <span>👉 "${escapeHtml(parsed.better_way)}"</span>
+              </div>
+            `);
+          }
+
+          const cardHTML = feedbackCards.length > 0 ? `
+            <div class="feedback-card ${parsed.mistake ? 'has-mistake' : ''}">
+              ${feedbackCards.join('')}
+            </div>
+          ` : '';
+
+          return {
+            speechText: parsed.speech_en,
+            translationText: parsed.translation_zh || '',
+            feedbackHTML: cardHTML
+          };
+        }
+      } catch (e) {
+        console.warn('JSON 解析失敗，轉為普通文字輸出：', e);
+      }
+      // 看起來是壞掉的 JSON：不要把原始 JSON 念出來，交給呼叫端改用離線備援
+      if (/^\s*[\{\[]/.test(text) || /"speech_en"/.test(text)) {
+        throw new Error('AI 回覆格式不正確（非有效 JSON）');
+      }
+      return parseAIOutputToCards(text);
+    }
+
+    function parseAIOutputToCards(rawText) {
+      return {
+        speechText: rawText,
+        translationText: '',
+        feedbackHTML: `
+          <div class="feedback-card">
+            <div class="feedback-row">
+              <span class="feedback-tag tag-praise">✨ AI 教師回饋</span>
+              <span>Keep practicing! 大膽開口說英文就會越來越自然！</span>
+            </div>
+          </div>
+        `
+      };
+    }
+
+    /**
+     * 4. 離線增強模擬引擎 (英語文法 / 時態 / 介系詞 / 中式英文偵測)
+     */
+    function generateOfflineResponse(studentText) {
+      const clean = studentText.trim();
+      const lower = clean.toLowerCase();
+      const mistakes = [];
+      const praises = [];
+      let naturalAlternative = '';
+
+      // 檢測 1: "very like" (中式英文常見錯誤)
+      if (/\bvery\s+like\b/i.test(clean)) {
+        mistakes.push('英文中「非常喜歡」不能用 very like，請改用 really like 或 like ... very much。');
+        naturalAlternative = clean.replace(/\bvery\s+like\b/gi, 'really like');
+      }
+
+      // 檢測 2: "discuss about" / "marry with" 多餘介系詞
+      if (/\bdiscuss\s+about\b/i.test(clean)) {
+        mistakes.push('discuss 本身已包含「關於」的意思，後面不加 about，直接接名詞即可！');
+        naturalAlternative = clean.replace(/\bdiscuss\s+about\b/gi, 'discuss');
+      }
+
+      // 檢測 3: "go to home" 多餘介系詞 to
+      if (/\b(go|went|come|came|get|got)\s+to\s+home\b/i.test(clean)) {
+        mistakes.push('home 在這裡當副詞用，前面不需要加介系詞 to，直接說 go home 即可。');
+        naturalAlternative = clean.replace(/\b(go|went|come|came|get|got)\s+to\s+home\b/gi, '$1 home');
+      }
+
+      // 檢測 4: "want go" 漏掉不定詞 to
+      if (/\bwant\s+(go|eat|see|watch|buy|learn|practice|sleep|travel)\b/i.test(clean)) {
+        mistakes.push('want 後面若接動詞，必須加上不定詞 to（例如 want to go）。');
+        naturalAlternative = clean.replace(/\bwant\s+(go|eat|see|watch|buy|learn|practice|sleep|travel)\b/gi, 'want to $1');
+      }
+
+      // 檢測 5: "am/is/are" + 原形動詞 (如 "I am go")
+      if (/\b(am|is|are)\s+(go|eat|study)\b/i.test(clean)) {
+        mistakes.push('be 動詞 (am/is/are) 後面不能直接加原形動詞；表達習慣用一般動詞（I go），正在進行則用 V-ing（I am going）。');
+        naturalAlternative = clean.replace(/\b(am|is|are)\s+(go|eat|study)\b/gi, '$2');
+      }
+
+      // 檢測 6: 過去時間詞搭配現在式動詞
+      if (/\b(yesterday|last\s+week|last\s+night|two\s+days\s+ago)\b/i.test(clean) && /\b(go|eat|see|watch|meet|buy|have)\b/i.test(clean)
+          && !/\b(did|didn't|didn’t|do\s+not|don't|don’t|to|will|can|could|would|must|should|may|might|let's|let’s)\s+(go|eat|see|watch|meet|buy|have)\b/i.test(clean)) {
+        mistakes.push('句子出現過去時間（如 yesterday / last week），動詞記得改為過去式（如 went / ate / saw / watched）喔！');
+      }
+
+      if (mistakes.length === 0) {
+        praises.push('句子通順自然，意思傳達得很清楚！繼續保持！✨');
+      }
+
+      const feedbackHTML = `
+        <div class="feedback-card ${mistakes.length > 0 ? 'has-mistake' : ''}">
+          ${praises.map(p => `
+            <div class="feedback-row">
+              <span class="feedback-tag tag-praise">🌟 稱讚</span>
+              <span>${p}</span>
+            </div>
+          `).join('')}
+          ${mistakes.map(m => `
+            <div class="feedback-row">
+              <span class="feedback-tag tag-mistake">💡 文法提示</span>
+              <span>${m}</span>
+            </div>
+          `).join('')}
+          ${naturalAlternative ? `
+            <div class="feedback-row">
+              <span class="feedback-tag tag-better">✨ 道地說法</span>
+              <span>👉 "${escapeHtml(naturalAlternative)}"</span>
+            </div>
+          ` : ''}
+          <div class="feedback-row" style="margin-top: 4px; font-size: 0.76rem; color: #94a3b8;">
+            <span>💡 提示：目前為本機離線備用模式；點右上角 ⚙️ 切換免費雲端 AI 或填入個人金鑰即可進行完整自由對談！</span>
+          </div>
+        </div>
+      `;
+
+      const t = getCurrentTeacher();
+      let replyEn = '';
+      let replyZh = '';
+
+      if (/(change topic|new topic|something else|換話題|不同話題)/.test(lower)) {
+        const newTopics = [
+          {
+            en: 'Of course! Let’s switch gears. Do you enjoy traveling? Which country or city is at the top of your bucket list?',
+            zh: '當然！我們換個話題吧。你喜歡旅遊嗎？哪個國家或城市最在你的夢想清單上？'
+          },
+          {
+            en: 'Sure thing! How about movies or TV shows? Have you watched anything exciting recently?',
+            zh: '沒問題！聊聊電影或影集如何？你最近有看什麼精彩的作品嗎？'
+          },
+          {
+            en: 'Sounds great! Let’s talk about food. What is your absolute favorite comfort food after a long day?',
+            zh: '太好了！我們來聊聊美食。忙碌一整天後，你最想吃的療癒美食是什麼呢？'
+          }
+        ];
+        const pick = newTopics[state.turnCount % newTopics.length];
+        replyEn = pick.en;
+        replyZh = pick.zh;
+      } else if (/(who are you|your name|introduce yourself|你是誰)/.test(lower)) {
+        replyEn = `I'm ${t.name}, your AI English speaking partner! I'm here to help you speak English naturally and confidently. What should I call you?`;
+        replyZh = `我是你的 AI 英語口說夥伴 ${t.zhName}！我會陪你自然又自信地開口說英文。請問該怎麼稱呼你呢？`;
+      } else if (/\b(movies?|series|netflix|music|songs?|shows?)\b/.test(lower)) {
+        replyEn = "That sounds awesome! Entertainment is such a great way to pick up natural English phrases. What do you like most about it?";
+        replyZh = '聽起來超棒！透過影劇或音樂學道地英文真的很有效。你最喜歡它哪一點呢？';
+      } else if (/\b(coffee|latte|food|eat(?:ing)?|dinner|lunch|restaurants?|menu)\b/.test(lower)) {
+        replyEn = "Yum, now you're making me hungry! Do you prefer cooking at home or trying out new restaurants?";
+        replyZh = '聽起來好美味，害我都餓了！你比較喜歡自己下廚，還是去探索新餐廳呢？';
+      } else if (/\b(travel(?:ing)?|airport|hotels?|station|subway|trips?|vacation)\b/.test(lower)) {
+        replyEn = "Traveling is always so exciting! Do you prefer planning every detail of your trip, or going with the flow?";
+        replyZh = '旅行總是讓人好興奮！你出遊時喜歡把行程排得滿滿的，還是隨興漫遊呢？';
+      } else if (/\b(english|study|practice|difficult|hard|work(?:ing)?|meetings?|jobs?)\b/.test(lower)) {
+        replyEn = "You're doing great just by practicing! Speaking a little bit every day makes a huge difference. What part of English do you want to improve most?";
+        replyZh = '願意開口練習就已經很棒了！每天練一點點真的差很多。你最想加強英文的哪個部分呢？';
+      } else {
+        const dynamicPrompts = [
+          {
+            en: 'Thanks for sharing that! How do you usually spend your weekends when you want to unwind?',
+            zh: '謝謝你的分享！週末想放鬆的時候，你通常都怎麼度過呢？'
+          },
+          {
+            en: "That's really interesting! Have you picked up any new hobbies or skills lately?",
+            zh: '真有趣！你最近有開始培養什麼新興趣或技能嗎？'
+          },
+          {
+            en: 'I totally get that! What is one goal you are looking forward to this month?',
+            zh: '我完全理解！這個月你有什麼特別期待達成的小目標嗎？'
+          }
+        ];
+        const pick = dynamicPrompts[state.turnCount % dynamicPrompts.length];
+        replyEn = pick.en;
+        replyZh = pick.zh;
+      }
+
+      state.turnCount++;
+      return {
+        speechText: replyEn,
+        translationText: replyZh,
+        feedbackHTML
+      };
+    }
+
+    /* ==========================================================================
+       F. UI 渲染：老師與學生對話氣泡
+       ========================================================================== */
+    function appendTeacherMessage(speechText, translationText, feedbackHTML = '', skipTTS = false, onSpeechDone = null) {
+      const t = getCurrentTeacher();
+      const row = document.createElement('div');
+      row.className = 'message-row teacher';
+
+      row.innerHTML = `
+        <div class="msg-avatar"><img src="${t.image}" alt="${escapeHtml(t.name)}" onerror="this.parentElement.textContent='${t.avatarEmoji}'" /></div>
+        <div class="msg-content-wrapper">
+          <div class="bubble">
+            <div class="speech-text-row">
+              <span class="speech-text">${escapeHtml(speechText)}</span>
+              <button type="button" class="btn-replay-tts" title="重播這句英文">🔊</button>
+            </div>
+            ${translationText ? `<div class="translation-hint">🌐 中文語意：${escapeHtml(translationText)}</div>` : ''}
+          </div>
+          ${feedbackHTML}
+        </div>
+      `;
+
+      const replayBtn = row.querySelector('.btn-replay-tts');
+      if (replayBtn) {
+        replayBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          speakTeacher(speechText);
+        });
+      }
+
+      chatBox.appendChild(row);
+      scrollToBottom();
+
+      if (!skipTTS) {
+        speakTeacher(speechText, onSpeechDone);
+      } else if (typeof onSpeechDone === 'function') {
+        onSpeechDone();
+      }
+    }
+
+    function appendStudentMessage(text) {
+      const row = document.createElement('div');
+      row.className = 'message-row student';
+
+      row.innerHTML = `
+        <div class="msg-content-wrapper">
+          <div class="student-badge">You (學生)</div>
+          <div class="bubble">${escapeHtml(text)}</div>
+        </div>
+      `;
+
+      chatBox.appendChild(row);
+      scrollToBottom();
+    }
+
+    function handleManualSubmit(e) {
+      e.preventDefault();
+      const val = keyboardInput.value;
+      if (!val || !val.trim() || state.busy) return;
+      keyboardInput.value = '';
+      handleStudentSubmission(val);
+    }
+
+    function scrollToBottom() {
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function escapeQuotes(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    /* ==========================================================================
+       G. 設定視窗操作 (Modal)
+       ========================================================================== */
+    function openSettingsModal() {
+      document.getElementById('cfgTeacher').value = aiConfig.teacher;
+      document.getElementById('cfgProvider').value = aiConfig.provider;
+      document.getElementById('cfgApiKey').value = aiConfig.apiKey;
+      document.getElementById('cfgApiUrl').value = aiConfig.apiUrl;
+      document.getElementById('cfgLevel').value = aiConfig.level;
+      document.getElementById('cfgTopic').value = aiConfig.topic;
+
+      updateProviderFields();
+      populateVoiceList(aiConfig.teacher);
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.remove('open');
+    }
+
+    /** 切換供應商時，載入「該供應商」自己儲存的金鑰，避免把 A 家金鑰送到 B 家 */
+    function onProviderChange() {
+      const p = document.getElementById('cfgProvider').value;
+      document.getElementById('cfgApiKey').value = localStorage.getItem('en_ai_api_key_' + p) || '';
+      updateProviderFields();
+    }
+
+    function updateProviderFields() {
+      const p = document.getElementById('cfgProvider').value;
+      const grpKey = document.getElementById('groupApiKey');
+      const grpUrl = document.getElementById('groupApiUrl');
+      const help = document.getElementById('providerHelp');
+
+      if (p === 'free_cloud') {
+        grpKey.style.display = 'none';
+        grpUrl.style.display = 'none';
+        help.textContent = '🌟 免費雲端 AI：免金鑰，老師會根據您的發言靈活對話與糾錯。（對話內容會送至第三方免費服務 Pollinations 處理，請勿輸入個人隱私資訊；使用人數多時可能被限流，屆時會自動改用離線模式。）';
+      } else if (p === 'offline') {
+        grpKey.style.display = 'none';
+        grpUrl.style.display = 'none';
+        help.textContent = '本機離線模式：無需網路或金鑰的單機備用模式（含常見英文文法偵測）。';
+      } else if (p === 'grok') {
+        grpKey.style.display = 'flex';
+        grpUrl.style.display = 'none';
+        document.getElementById('lblApiKey').textContent = 'xAI Grok API Key (xai-...)：';
+        document.getElementById('cfgApiKey').placeholder = '請貼上您的 xAI Grok API Key';
+        help.textContent = '⚡ 接入 xAI Grok 官方模型！請至 console.x.ai 取得金鑰。';
+      } else if (p === 'openai') {
+        grpKey.style.display = 'flex';
+        grpUrl.style.display = 'none';
+        document.getElementById('lblApiKey').textContent = 'OpenAI API Key (sk-...)：';
+        document.getElementById('cfgApiKey').placeholder = '請貼上您的 OpenAI API Key';
+        help.textContent = '🤖 接入官方 ChatGPT (gpt-4o-mini)！請至 platform.openai.com/api-keys 取得金鑰。';
+      } else if (p === 'dify') {
+        grpKey.style.display = 'flex';
+        grpUrl.style.display = 'flex';
+        document.getElementById('lblApiKey').textContent = 'Dify API Secret Key (app-...)：';
+        document.getElementById('cfgApiKey').placeholder = '請貼上您的 Dify Secret Key';
+        document.getElementById('cfgApiUrl').placeholder = '例如 https://api.dify.ai/v1';
+        help.textContent = '🚀 連接您的 Dify 應用程式！請至 Dify 後台「發布 > API 存取憑證」複製 Secret Key。';
+      } else {
+        grpKey.style.display = 'flex';
+        grpUrl.style.display = 'none';
+        document.getElementById('lblApiKey').textContent = `${p.toUpperCase()} API Key：`;
+        document.getElementById('cfgApiKey').placeholder = '請貼上您的 API Key';
+        help.textContent = `連接真實的 ${p.toUpperCase()} 雲端大模型！`;
+      }
+    }
+
+    function saveSettings() {
+      const prevTopic = aiConfig.topic;
+      const prevTeacher = aiConfig.teacher;
+
+      aiConfig.teacher = document.getElementById('cfgTeacher').value;
+      aiConfig.provider = document.getElementById('cfgProvider').value;
+      aiConfig.apiKey = document.getElementById('cfgApiKey').value.trim();
+      aiConfig.apiUrl = aiConfig.provider === 'dify' ? document.getElementById('cfgApiUrl').value.trim() : '';
+      aiConfig.level = document.getElementById('cfgLevel').value;
+      aiConfig.topic = document.getElementById('cfgTopic').value;
+
+      localStorage.setItem('en_ai_teacher', aiConfig.teacher);
+      localStorage.setItem('en_ai_provider', aiConfig.provider);
+      localStorage.setItem('en_ai_api_key_' + aiConfig.provider, aiConfig.apiKey);
+      localStorage.setItem('en_ai_api_url', aiConfig.apiUrl);
+      localStorage.setItem('en_ai_level', aiConfig.level);
+      state.difyConversationId = '';
+      localStorage.setItem('en_ai_topic', aiConfig.topic);
+
+      const voiceSel = document.getElementById('cfgVoice');
+      if (voiceSel) {
+        localStorage.setItem('en_tts_voice_name', voiceSel.value);
+      }
+
+      applyTeacherUI(false);
+      updateAIBadgeUI();
+      closeSettingsModal();
+
+      if (aiConfig.topic !== prevTopic) {
+        switchScenario(aiConfig.topic, true);
+      } else if (aiConfig.teacher !== prevTeacher && state.sessionStarted) {
+        const t = getCurrentTeacher();
+        appendTeacherMessage(t.introEn, t.introZh);
+      }
+      showToast(`✅ 設定已儲存！當前老師：${getCurrentTeacher().displayName}｜AI 核心：${aiConfig.provider}`);
+    }
+
+    function showToast(msg) {
+      const el = document.createElement('div');
+      el.textContent = msg;
+      el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:90%;padding:10px 16px;background:#1e293b;color:#fff;border-radius:12px;font-size:0.85rem;z-index:9999;box-shadow:0 6px 18px rgba(0,0,0,.25);';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2800);
+    }
+
+    function updateAIBadgeUI() {
+      if (aiConfig.provider === 'free_cloud') {
+        aiStatusBadge.className = 'ai-badge connected';
+        aiStatusDot.textContent = '🟢';
+        aiStatusText.textContent = '真AI 雲端連線中 (免費開箱即用)';
+      } else if (aiConfig.provider !== 'offline' && aiConfig.apiKey) {
+        aiStatusBadge.className = 'ai-badge connected';
+        aiStatusDot.textContent = '🟢';
+        aiStatusText.textContent = `真AI 已連線 (${aiConfig.provider.toUpperCase()})`;
+      } else {
+        aiStatusBadge.className = 'ai-badge';
+        aiStatusDot.textContent = '⚪';
+        aiStatusText.textContent = 'AI 離線模擬中';
+      }
+    }
+
+    /* ==========================================================================
+       H. 麥克風排解引導彈窗控制
+       ========================================================================== */
+    function showMicTroubleshootModal(errDetail = '') {
+      const body = document.getElementById('micTroubleshootBody');
+      if (body) {
+        const ua = navigator.userAgent || '';
+        const isAndroid = /Android/i.test(ua);
+        const isIOS = /iPhone|iPad|iPod/i.test(ua);
+        const isFile = window.location.protocol === 'file:';
+        const curUrl = window.location.href;
+
+        if (isAndroid) {
+          body.innerHTML = `
+            <div style="font-size: 0.9rem; color: #475569;">
+              偵測到您目前使用 <b>Android 手機／平板</b>，瀏覽器尚未取得麥克風授權，請依序檢查以下 3 點：
+            </div>
+            <div class="troubleshoot-step">
+              <div class="troubleshoot-step-title">1️⃣ 確認開啟網址為 https://</div>
+              <div class="troubleshoot-step-desc">
+                目前網址：<code>${escapeHtml(curUrl)}</code><br>
+                ${isFile
+                  ? '⚠️ 您目前是直接用「本機檔案 (file://)」開啟，Android Chrome 會封鎖麥克風！請改由 <b>GitHub Pages（https:// 開頭網址）</b>開啟此網頁。'
+                  : 'Android 瀏覽器規定必須在 <b>https://</b> 安全網址（如 GitHub Pages）下才能使用麥克風語音辨識。'}
+              </div>
+            </div>
+            <div class="troubleshoot-step">
+              <div class="troubleshoot-step-title">2️⃣ 檢查 Chrome 網址列左側的網站權限</div>
+              <div class="troubleshoot-step-desc">
+                點選瀏覽器上方網址列左側的 <b>「🔒 鎖頭 / 🎛️ 設定圖示」</b> ➔ <b>「權限」</b> ➔ 將「<b>麥克風</b>」改為「<b>允許</b>」。
+              </div>
+            </div>
+            <div class="troubleshoot-step">
+              <div class="troubleshoot-step-title">3️⃣ 檢查 Android 系統的瀏覽器權限</div>
+              <div class="troubleshoot-step-desc">
+                開啟手機 <b>「設定」➔「應用程式」➔「Chrome（或您使用的瀏覽器）」➔「權限」➔「麥克風」</b>，設為「<b>僅在使用該應用程式時允許</b>」。
+              </div>
+            </div>
+          `;
+        } else if (isIOS) {
+          body.innerHTML = `
+            <div style="font-size: 0.9rem; color: #475569;">
+              偵測到您目前使用 <b>iPhone / iPad</b>，請檢查以下設定：
+            </div>
+            <div class="troubleshoot-step">
+              <div class="troubleshoot-step-title">1️⃣ 確認使用 Safari 開啟 https:// 網址</div>
+              <div class="troubleshoot-step-desc">
+                請透過 <b>https://</b>（如 GitHub Pages）開啟，點選網址列左側 <b>「大小 / 設定圖示」➔「網站設定」➔「麥克風」</b>改為「允許」。
+              </div>
+            </div>
+            <div class="troubleshoot-step">
+              <div class="troubleshoot-step-title">2️⃣ 檢查 iOS 系統隱私權設定</div>
+              <div class="troubleshoot-step-desc">
+                前往 iPhone <b>「設定」➔「Safari」➔「麥克風」</b>，確認為「詢問」或「允許」。
+              </div>
+            </div>
+          `;
+        } else {
+          body.innerHTML = `
+            <div style="font-size: 0.9rem; color: #475569;">
+              瀏覽器目前無法存取您的麥克風，請依序檢查以下 3 個步驟：
+            </div>
+            <div class="troubleshoot-step">
+              <div class="troubleshoot-step-title">1️⃣ 檢查瀏覽器網址列左側</div>
+              <div class="troubleshoot-step-desc">
+                在網址左邊點擊 <b>「🎛️ 圖示 / 🔒 鎖頭 / ⓘ 圖示」</b>，將「<b>麥克風</b>」從「封鎖」改成「<b>允許</b>」。
+              </div>
+              <div class="troubleshoot-img-hint">
+                💡 改為「允許」後，點擊下方「重新整理網頁」即可生效！
+              </div>
+            </div>
+            <div class="troubleshoot-step">
+              <div class="troubleshoot-step-title">2️⃣ 檢查 Windows 系統隱私權設定</div>
+              <div class="troubleshoot-step-desc">
+                前往 Windows「設定」➔「隱私權與安全性」➔「麥克風」，務必開啟<b>「允許傳統型應用程式存取您的麥克風」</b>。
+              </div>
+            </div>
+            <div class="troubleshoot-step">
+              <div class="troubleshoot-step-title">3️⃣ 確認目前網址為 localhost 或 https</div>
+              <div class="troubleshoot-step-desc">
+                目前網址：<code>${escapeHtml(curUrl)}</code><br>
+                若開頭是 <code>file:///</code>，請改用 <b><code>http://localhost:8000</code></b> 或 <b>GitHub Pages（https://）</b> 開啟！
+              </div>
+            </div>
+          `;
+        }
+      }
+      document.getElementById('micTroubleshootModal').classList.add('open');
+    }
+
+    function closeMicTroubleshootModal() {
+      document.getElementById('micTroubleshootModal').classList.remove('open');
+    }
+
+    /* 初始化頁面狀態與連線安全檢查 */
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTeacherUI(false);
+      switchScenario(aiConfig.topic, false);
+
+      const proto = window.location.protocol;
+      const host = window.location.hostname;
+      const isFileScheme = proto === 'file:';
+      const isLocalhost = proto === 'http:' && (host === 'localhost' || host === '127.0.0.1');
+      const isInsecureHttp = proto === 'http:' && !isLocalhost;
+
+      if (isFileScheme || isInsecureHttp) {
+        const warn = document.createElement('div');
+        warn.style.cssText = [
+          'background:#fed7d7',
+          'color:#9b2c2c',
+          'padding:10px 16px',
+          'font-size:0.82rem',
+          'font-weight:bold',
+          'text-align:center',
+          'position:relative',
+          'z-index:200',
+          'flex-shrink:0'
+        ].join(';');
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        warn.innerHTML = isMobile
+          ? '⚠️ 注意：目前網址為非加密連線（<code>' + proto + '//</code>），手機瀏覽器會自動封鎖麥克風！請將 <b>index.html</b> 上傳至 <b>GitHub Pages（https:// 開頭網址）</b>，再用手機 Chrome / Safari 開啟即可正常收音。'
+          : '⚠️ 注意：目前是以本機檔案 (file://) 開啟，瀏覽器將嚴格封鎖麥克風。請改用 <a href="http://localhost:8000" style="color:#2b6cb0;text-decoration:underline;">http://localhost:8000</a>，或雙擊「啟動.bat」啟動本機伺服器！';
+        const container = document.querySelector('.app-container');
+        if (container) container.prepend(warn);
+      }
+    });
+  </script>
+</body>
+</html>
