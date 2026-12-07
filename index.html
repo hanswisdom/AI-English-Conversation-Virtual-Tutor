@@ -1880,6 +1880,19 @@ Teacher: {
     const FEMALE_GENERAL_KEYWORDS = ['google us english', 'microsoft zira', 'microsoft hazel', 'samantha', 'victoria', 'karen', 'female', 'woman'];
     const MALE_DETECT_RE = /\b(guy|christopher|andrew|brian|davis|eric|steffan|brandon|tony|jason|ryan|roger|david|mark|daniel|alex|george|fred|male)\b/i;
 
+    // Android 的 Google 語音引擎常把聲音命名為 en-us-x-iom-local 這類代碼（沒有人名）。
+    // 以下為已知的男聲代碼（盡力辨識；若您的手機代碼不同，可從設定頁的語音清單回報）。
+    const ANDROID_MALE_CODE_RE = /(en-us-x-(iol|iom|tpd)|en-gb-x-(rjs|gbb|gbd|fis)|en-au-x-(aub|aud)|en-in-x-(ahp|end))/i;
+    // 找不到男聲時，Alan 以「降低音調」模擬男聲（0.5~1.0，越小越低沉；可自行微調）
+    const ALAN_FALLBACK_PITCH = 0.6;
+    const ALAN_FALLBACK_RATE_FACTOR = 0.95;
+    // 找不到男聲時，Emma 稍微提高音調，兩位老師聽起來差異更明顯
+    const EMMA_FALLBACK_PITCH = 1.1;
+
+    function isMaleVoice(v) {
+      return !!v && (MALE_DETECT_RE.test(v.name) || ANDROID_MALE_CODE_RE.test(v.name));
+    }
+
     function isNaturalVoice(v) {
       return !!v && /online|natural/i.test(v.name);
     }
@@ -1899,7 +1912,7 @@ Teacher: {
     }
 
     function hasMaleEnglishVoice(voices) {
-      return sortEnglishVoices(voices).some(v => MALE_DETECT_RE.test(v.name));
+      return sortEnglishVoices(voices).some(v => isMaleVoice(v));
     }
 
     /**
@@ -1933,10 +1946,11 @@ Teacher: {
         return (
           findByKeywords(MALE_NATURAL_KEYWORDS, true, true) ||
           findByKeywords(MALE_NATURAL_KEYWORDS, true, false) ||
-          enVoices.find(v => isNaturalVoice(v) && isUsEnglish(v) && MALE_DETECT_RE.test(v.name)) ||
+          enVoices.find(v => isNaturalVoice(v) && isUsEnglish(v) && isMaleVoice(v)) ||
           findByKeywords(MALE_GENERAL_KEYWORDS, false, true) ||
           findByKeywords(MALE_GENERAL_KEYWORDS, false, false) ||
-          enVoices.find(v => MALE_DETECT_RE.test(v.name)) ||
+          enVoices.find(v => isMaleVoice(v)) ||
+          enVoices.find(v => isUsEnglish(v)) ||
           enVoices[0]
         );
       }
@@ -1944,10 +1958,11 @@ Teacher: {
       return (
         findByKeywords(FEMALE_NATURAL_KEYWORDS, true, true) ||
         findByKeywords(FEMALE_NATURAL_KEYWORDS, true, false) ||
-        enVoices.find(v => isNaturalVoice(v) && isUsEnglish(v) && !MALE_DETECT_RE.test(v.name)) ||
+        enVoices.find(v => isNaturalVoice(v) && isUsEnglish(v) && !isMaleVoice(v)) ||
         findByKeywords(FEMALE_GENERAL_KEYWORDS, false, true) ||
         findByKeywords(FEMALE_GENERAL_KEYWORDS, false, false) ||
-        enVoices.find(v => !MALE_DETECT_RE.test(v.name)) ||
+        enVoices.find(v => isUsEnglish(v) && !isMaleVoice(v)) ||
+        enVoices.find(v => !isMaleVoice(v)) ||
         enVoices[0]
       );
     }
@@ -1995,7 +2010,7 @@ Teacher: {
         if (!en.length) {
           hint.textContent = '⚠️ 找不到英語語音，請改用 Microsoft Edge 或 Chrome 開啟，或於系統新增「English (United States)」語音包。';
         } else if (activeTeacherId === 'alan' && !hasMaleEnglishVoice(en)) {
-          hint.textContent = '💡 目前瀏覽器未偵測到英語男聲，建議使用 Microsoft Edge（內建 Guy、Andrew 等自然男聲），目前已暫用可用英語語音。';
+          hint.textContent = '💡 目前瀏覽器未提供英語男聲（Android 手機版 Chrome 常見）。Alan 會自動「降低音調」來模擬男聲；若要真正的男聲，請改用電腦版 Edge / Chrome。';
         } else if (!en.some(isNaturalVoice)) {
           hint.textContent = '💡 目前瀏覽器沒有「自然語音」。改用 Microsoft Edge 開啟本頁，通常會出現 Aria、Jenny（女聲）或 Guy、Andrew（男聲）等自然美式語音。';
         } else {
@@ -2013,12 +2028,24 @@ Teacher: {
       populateVoiceList(document.getElementById('cfgTeacher').value);
     }
 
-    function buildUtterance(text, voice) {
+    function buildUtterance(text, voice, teacherId = aiConfig.teacher) {
       const natural = isNaturalVoice(voice);
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = (voice && voice.lang) ? voice.lang : 'en-US';
-      utterance.rate = aiConfig.level === 'beginner' ? (natural ? 0.92 : 0.88) : (natural ? 1.0 : 0.96);
-      utterance.pitch = natural ? 1.0 : 1.02;
+      // Android 的 lang 常為 en_US（底線），統一成 en-US
+      utterance.lang = (voice && voice.lang) ? voice.lang.replace('_', '-') : 'en-US';
+      let rate = aiConfig.level === 'beginner' ? (natural ? 0.92 : 0.88) : (natural ? 1.0 : 0.96);
+      let pitch = natural ? 1.0 : 1.02;
+
+      // 聲音性別補強：Alan 用到的不是男聲時（例如手機只有女聲），以音調模擬男聲
+      if (teacherId === 'alan' && !isMaleVoice(voice)) {
+        pitch = ALAN_FALLBACK_PITCH;
+        rate = rate * ALAN_FALLBACK_RATE_FACTOR;
+      } else if (teacherId === 'emma' && !isMaleVoice(voice) && !hasMaleEnglishVoice(window.speechSynthesis.getVoices())) {
+        pitch = EMMA_FALLBACK_PITCH;
+      }
+
+      utterance.rate = rate;
+      utterance.pitch = pitch;
       if (voice) utterance.voice = voice;
       return utterance;
     }
@@ -2031,7 +2058,7 @@ Teacher: {
       const voices = window.speechSynthesis.getVoices();
       const voice = name ? voices.find(v => v.name === name) : pickBestEnglishVoice(voices, true, teacherId);
       window.speechSynthesis.cancel();
-      const u = buildUtterance(t.previewText, voice);
+      const u = buildUtterance(t.previewText, voice, teacherId);
       setTimeout(() => window.speechSynthesis.speak(u), 120);
     }
 
