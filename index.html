@@ -1875,10 +1875,10 @@ Teacher: {
        C. 語音合成 (TTS - Web Speech API: en-US 為主，支援 Emma 女聲 / Alan 男聲)
        ========================================================================== */
     const MALE_NATURAL_KEYWORDS = ['guy', 'christopher', 'andrew', 'brian', 'davis', 'eric', 'steffan', 'brandon', 'tony', 'jason', 'ryan', 'roger'];
-    const MALE_GENERAL_KEYWORDS = ['aaron', 'nathan', 'evan', 'arthur', 'gordon', 'rishi', 'oliver', 'ralph', 'albert', 'bruce', 'junior', 'eddy', 'microsoft david', 'microsoft mark', 'google uk english male', 'daniel', 'alex', 'george', 'david', 'mark', 'fred', 'male'];
+    const MALE_GENERAL_KEYWORDS = ['microsoft david', 'microsoft mark', 'google uk english male', 'daniel', 'alex', 'george', 'david', 'mark', 'fred', 'male'];
     const FEMALE_NATURAL_KEYWORDS = ['emma', 'aria', 'jenny', 'ava', 'michelle', 'ana', 'sonia', 'libby', 'ashley', 'cora', 'amber'];
     const FEMALE_GENERAL_KEYWORDS = ['google us english', 'microsoft zira', 'microsoft hazel', 'samantha', 'victoria', 'karen', 'female', 'woman'];
-    const MALE_DETECT_RE = /\b(guy|christopher|andrew|brian|davis|eric|steffan|brandon|tony|jason|ryan|roger|david|mark|daniel|alex|george|fred|aaron|nathan|evan|arthur|gordon|rishi|oliver|ralph|albert|bruce|junior|eddy|male)\b/i;
+    const MALE_DETECT_RE = /\b(guy|christopher|andrew|brian|davis|eric|steffan|brandon|tony|jason|ryan|roger|david|mark|daniel|alex|george|fred|male)\b/i;
 
     function isNaturalVoice(v) {
       return !!v && /online|natural/i.test(v.name);
